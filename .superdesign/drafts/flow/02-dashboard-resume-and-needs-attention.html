@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpecProof Dashboard</title>
+    <meta name="view-transition" content="same-origin">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/8f8c9845-4683-4a4b-9b03-8719fabde7c2" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/b314ba70-184d-4282-9e8d-4f24fd77ac2a" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/5c22de82-4ee2-4cc6-bc6f-6b7056a37e3d" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/44d784ab-b828-46c2-85d4-917ac137f84f" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/3d57cf3a-7287-4470-b9d7-3998e8c3a00a" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/57867b7a-d3e2-4650-b2d9-b1913c26ec78" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/6d421655-f628-46b4-a091-88bf38c15686" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/bda55772-edc8-49f5-a743-2a4fb0354102" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/f7243c3b-0cf4-43ab-a43a-c1a6ec909a27" as="document">
+    <style>
+        @import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,450,650,700,800&f[]=ibm-plex-mono@450&display=swap');
+        :root {
+            --sp-canvas: #e3e2de;
+            --sp-surface: #f4f3ef;
+            --sp-surface-raised: #ffffff;
+            --sp-ink: #141414;
+            --sp-ink-secondary: #444343;
+            --sp-ink-muted: #6a6966;
+            --sp-border: #c7c7c7;
+            --sp-border-strong: #8d8c88;
+            --sp-cobalt: #1351aa;
+            --sp-cobalt-hover: #0f3f86;
+            --sp-cobalt-soft: #dce6f3;
+            --sp-cobalt-border: #8dabd1;
+            --sp-verified: #176b45;
+            --sp-verified-bg: #dfeee5;
+            --sp-unmet: #962f2a;
+            --sp-unmet-bg: #f1dedb;
+            --sp-error-bg: #fef2f2;
+            --sp-error-text: #b91c1c;
+            --sp-error-border: #fecaca;
+            --sp-font-ui: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+            --sp-font-mono: 'IBM Plex Mono', monospace;
+        }
+        body { font-family: var(--sp-font-ui); background-color: var(--sp-canvas); color: var(--sp-ink); margin: 0; }
+        .sp-mono { font-family: var(--sp-font-mono); font-size: 13px; }
+        .sp-card { transition: transform 0.2s ease, border-color 0.2s ease; }
+        .sp-card:hover { border-color: var(--sp-border-strong); }
+        @view-transition { navigation: auto; }
+        html { background-color: var(--sp-canvas); }
+        ::view-transition-old(main-nav), ::view-transition-new(main-nav) { animation: none; mix-blend-mode: normal; }
+        ::view-transition-old(main-content) { animation: 0.25s ease-out both fade-out; }
+        ::view-transition-new(main-content) { animation: 0.25s ease-in 0.1s both fade-in; }
+        @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex flex-col">
+        <header style="view-transition-name: main-nav" class="h-[64px] border-b border-[var(--sp-border)] bg-[var(--sp-surface-raised)] flex items-center justify-between px-8 sticky top-0 z-50">
+            <div class="flex items-center gap-6">
+                <span class="text-[20px] font-bold tracking-tight">SpecProof</span>
+                <nav class="hidden md:flex items-center gap-6 text-[14px] font-medium">
+                    <a href="https://p.superdesign.dev/draft/5c22de82-4ee2-4cc6-bc6f-6b7056a37e3d" id="nav-dashboard" class="text-[var(--sp-ink)] border-b-2 border-[var(--sp-cobalt)] py-5">Dashboard</a>
+                    <a href="#projects" id="nav-projects" class="text-[var(--sp-ink-muted)] hover:text-[var(--sp-ink)] py-5">Projects</a>
+                    <a href="#history" id="nav-history" class="text-[var(--sp-ink-muted)] hover:text-[var(--sp-ink)] py-5">History</a>
+                </nav>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="https://p.superdesign.dev/draft/44d784ab-b828-46c2-85d4-917ac137f84f" id="header-cta-new" class="bg-[var(--sp-cobalt)] text-white px-4 py-2 text-[14px] font-bold hover:bg-[var(--sp-cobalt-hover)] transition-colors inline-flex items-center gap-2">
+                    <iconify-icon icon="lucide:plus"></iconify-icon>
+                    Start new verification
+                </a>
+                <div class="h-8 w-8 bg-[var(--sp-border)] rounded-full flex items-center justify-center text-[12px] font-bold">JD</div>
+            </div>
+        </header>
+
+        <main style="view-transition-name: main-content" class="flex-1 max-w-[1200px] mx-auto w-full py-12 px-8">
+            <section class="mb-16">
+                <div class="flex items-baseline justify-between mb-8">
+                    <div>
+                        <h1 class="text-[32px] font-bold tracking-tight mb-2">Continue where you left off</h1>
+                        <p class="text-[var(--sp-ink-muted)]">You have 4 active items requiring your attention.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Card 1: Needs Attention (Unmet) -->
+                    <div class="sp-card bg-[var(--sp-surface-raised)] border-2 border-[var(--sp-cobalt-border)] p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex flex-col">
+                                    <span class="text-[11px] font-bold text-[var(--sp-cobalt)] uppercase tracking-wider mb-1">Needs Attention</span>
+                                    <h3 class="text-[18px] font-bold">Sample Auth App</h3>
+                                    <div class="flex items-center gap-2 text-[13px] text-[var(--sp-ink-muted)] mt-1">
+                                        <iconify-icon icon="lucide:git-branch"></iconify-icon>
+                                        <span>feature/password-reset</span>
+                                    </div>
+                                </div>
+                                <div class="bg-[var(--sp-unmet-bg)] border border-[#d9aaa4] text-[var(--sp-unmet)] px-2 py-1 text-[11px] font-bold flex items-center gap-1.5">
+                                    <iconify-icon icon="lucide:alert-circle"></iconify-icon>
+                                    2 UNMET REQUIREMENTS
+                                </div>
+                            </div>
+                            <div class="text-[14px] text-[var(--sp-ink-secondary)] mb-6">
+                                Verification finished with mismatches. "Each reset link may be used only once" failed acceptance tests.
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between border-t border-[var(--sp-border)] pt-4 mt-2">
+                            <span class="text-[12px] text-[var(--sp-ink-muted)]">Last activity: 14m ago</span>
+                            <a href="https://p.superdesign.dev/draft/f7243c3b-0cf4-43ab-a43a-c1a6ec909a27" id="action-review-unmet" class="text-[14px] font-bold text-[var(--sp-cobalt)] hover:underline flex items-center gap-1">
+                                Review 2 unmet requirements
+                                <iconify-icon icon="lucide:chevron-right"></iconify-icon>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Running -->
+                    <div class="sp-card bg-[var(--sp-surface-raised)] border border-[var(--sp-border)] p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex flex-col">
+                                    <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase tracking-wider mb-1">Verification Running</span>
+                                    <h3 class="text-[18px] font-bold">Payment Gateway V2</h3>
+                                    <div class="flex items-center gap-2 text-[13px] text-[var(--sp-ink-muted)] mt-1">
+                                        <iconify-icon icon="lucide:git-branch"></iconify-icon>
+                                        <span>fix/webhook-retry</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 text-[var(--sp-cobalt)] text-[12px] font-semibold">
+                                    <iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon>
+                                    Phase: Analyzing Contracts
+                                </div>
+                            </div>
+                            <div class="w-full bg-[var(--sp-surface)] h-2 rounded-full overflow-hidden mb-6">
+                                <div class="bg-[var(--sp-cobalt)] h-full w-[45%]"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between border-t border-[var(--sp-border)] pt-4">
+                            <span class="text-[12px] text-[var(--sp-ink-muted)]">Started 4m ago</span>
+                            <a href="https://p.superdesign.dev/draft/f7243c3b-0cf4-43ab-a43a-c1a6ec909a27" id="action-view-live" class="text-[14px] font-bold text-[var(--sp-ink-secondary)] hover:text-[var(--sp-ink)] flex items-center gap-1">
+                                View live verification
+                                <iconify-icon icon="lucide:external-link"></iconify-icon>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: System Error -->
+                    <div class="sp-card bg-[var(--sp-error-bg)] border border-[var(--sp-error-border)] p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex flex-col">
+                                    <span class="text-[11px] font-bold text-[var(--sp-error-text)] uppercase tracking-wider mb-1">System Error</span>
+                                    <h3 class="text-[18px] font-bold">Order Processing Service</h3>
+                                    <div class="flex items-center gap-2 text-[13px] text-[var(--sp-ink-muted)] mt-1">
+                                        <iconify-icon icon="lucide:git-branch"></iconify-icon>
+                                        <span>main</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-[14px] text-[var(--sp-error-text)] mb-6 flex gap-2">
+                                <iconify-icon icon="lucide:terminal" class="mt-1"></iconify-icon>
+                                <span class="sp-mono">Error: Repository connection timeout during build.</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between border-t border-[var(--sp-error-border)] pt-4">
+                            <span class="text-[12px] text-[var(--sp-ink-muted)]">Last activity: 2h ago</span>
+                            <a href="#retry-verification" id="action-retry" class="text-[14px] font-bold text-[var(--sp-error-text)] hover:underline flex items-center gap-1">
+                                Retry verification
+                                <iconify-icon icon="lucide:refresh-cw"></iconify-icon>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: Draft -->
+                    <div class="sp-card bg-[var(--sp-surface-raised)] border border-[var(--sp-border)] border-dashed p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex flex-col">
+                                    <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase tracking-wider mb-1">Draft Setup</span>
+                                    <h3 class="text-[18px] font-bold italic text-[var(--sp-ink-muted)]">Unnamed Verification</h3>
+                                    <div class="flex items-center gap-2 text-[13px] text-[var(--sp-ink-muted)] mt-1">
+                                        <iconify-icon icon="lucide:git-repo"></iconify-icon>
+                                        <span>Waiting for repo connection</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between border-t border-[var(--sp-border)] pt-4">
+                            <span class="text-[12px] text-[var(--sp-ink-muted)]">Last activity: Yesterday</span>
+                            <a href="https://p.superdesign.dev/draft/44d784ab-b828-46c2-85d4-917ac137f84f" id="action-continue-setup" class="text-[14px] font-bold text-[var(--sp-cobalt)] hover:underline flex items-center gap-1">
+                                Continue setup
+                                <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Completed Work -->
+            <section class="mb-16">
+                <h2 class="text-[20px] font-bold mb-6">Recently Verified</h2>
+                <div class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)] overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-[var(--sp-border)] hover:bg-[var(--sp-surface)]">
+                        <div class="flex items-center gap-6">
+                            <div class="bg-[var(--sp-verified-bg)] text-[var(--sp-verified)] w-10 h-10 flex items-center justify-center">
+                                <iconify-icon icon="lucide:shield-check" class="text-xl"></iconify-icon>
+                            </div>
+                            <div>
+                                <h4 class="font-bold">User Authentication Microservice</h4>
+                                <span class="text-[12px] text-[var(--sp-ink-muted)] sp-mono">main · commit 9a2f1c8</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-8">
+                            <div class="text-right">
+                                <div class="text-[13px] font-bold text-[var(--sp-verified)]">100% VERIFIED</div>
+                                <div class="text-[11px] text-[var(--sp-ink-muted)] uppercase">32 requirements</div>
+                            </div>
+                            <a href="#view-report" id="action-view-report" class="sp-btn-secondary border border-[var(--sp-border-strong)] px-4 py-2 text-[13px] font-semibold hover:bg-[var(--sp-surface)] flex items-center gap-2">
+                                View report
+                                <iconify-icon icon="lucide:file-text"></iconify-icon>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Summary Analytics -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 border-t border-[var(--sp-border)]">
+                <div class="flex flex-col">
+                    <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase tracking-wider mb-2">Verification Velocity</span>
+                    <div class="text-[28px] font-bold leading-none mb-1">18 <span class="text-[16px] text-[var(--sp-ink-muted)] font-normal">runs / 7 days</span></div>
+                    <span class="text-[12px] text-[var(--sp-verified)] flex items-center gap-1">
+                        <iconify-icon icon="lucide:trending-up"></iconify-icon>
+                        +12% vs last week
+                    </span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase tracking-wider mb-2">Mean Time to Resolve</span>
+                    <div class="text-[28px] font-bold leading-none mb-1">42m</div>
+                    <span class="text-[12px] text-[var(--sp-ink-muted)]">From failure to verified fix</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase tracking-wider mb-2">Intent Coverage</span>
+                    <div class="text-[28px] font-bold leading-none mb-1">89.4%</div>
+                    <span class="text-[12px] text-[var(--sp-ink-muted)]">Across all active projects</span>
+                </div>
+            </section>
+        </main>
+
+        <footer class="border-t border-[var(--sp-border)] bg-[var(--sp-surface)] py-8 px-8 mt-auto">
+            <div class="max-w-[1200px] mx-auto flex items-center justify-between text-[13px] text-[var(--sp-ink-muted)]">
+                <div class="flex items-center gap-6">
+                    <span>&copy; 2024 SpecProof Inc.</span>
+                    <a href="#docs" id="footer-docs" class="hover:text-[var(--sp-ink)]">Documentation</a>
+                    <a href="#support" id="footer-support" class="hover:text-[var(--sp-ink)]">Support</a>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-[var(--sp-verified)] animate-pulse"></span>
+                        All systems operational
+                    </span>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

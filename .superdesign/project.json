@@ -1,0 +1,26 @@
+{
+  "projectId": "783807e1-60cc-4656-b0b4-e0ace56bedb9",
+  "title": "SpecProof — Guided Verification",
+  "canvasUrl": "https://superdesign.dev/teams/142a11ca-be92-4fc1-b24f-2f6c76bb26f5/projects/783807e1-60cc-4656-b0b4-e0ace56bedb9",
+  "device": "desktop",
+  "stylePrompt": "saas-landing-page-for-developer-tool",
+  "anchorDraft": {
+    "draftId": "7de20451-1c4b-4b9c-84a0-5a19de931b50",
+    "title": "SpecProof Verification Results - Unmet Requirements",
+    "previewUrl": "https://p.superdesign.dev/draft/7de20451-1c4b-4b9c-84a0-5a19de931b50"
+  },
+  "refinedDraft": {
+    "draftId": "915f7646-4649-47ad-9fe2-2615a36744f7",
+    "title": "SpecProof Verification Results - Refined Progressive Disclosure",
+    "previewUrl": "https://p.superdesign.dev/draft/915f7646-4649-47ad-9fe2-2615a36744f7"
+  },
+  "flowProject": {
+    "projectId": "f909ca27-9998-4f42-a368-66963c3584f2",
+    "title": "SpecProof — Guided Verification Flow",
+    "canvasUrl": "https://superdesign.dev/teams/142a11ca-be92-4fc1-b24f-2f6c76bb26f5/projects/f909ca27-9998-4f42-a368-66963c3584f2",
+    "rootDraftId": "8f8c9845-4683-4a4b-9b03-8719fabde7c2",
+    "previewUrl": "https://p.superdesign.dev/draft/8f8c9845-4683-4a4b-9b03-8719fabde7c2",
+    "source": ".superdesign/drafts/results-overview-refined.html",
+    "resultsManifest": ".superdesign/flow-results.json"
+  }
+}

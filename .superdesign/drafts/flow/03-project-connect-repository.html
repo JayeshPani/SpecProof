@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project — Connect Repository | SpecProof</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <meta name="view-transition" content="same-origin">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/8f8c9845-4683-4a4b-9b03-8719fabde7c2" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/b314ba70-184d-4282-9e8d-4f24fd77ac2a" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/5c22de82-4ee2-4cc6-bc6f-6b7056a37e3d" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/44d784ab-b828-46c2-85d4-917ac137f84f" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/3d57cf3a-7287-4470-b9d7-3998e8c3a00a" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/57867b7a-d3e2-4650-b2d9-b1913c26ec78" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/6d421655-f628-46b4-a091-88bf38c15686" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/bda55772-edc8-49f5-a743-2a4fb0354102" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/f7243c3b-0cf4-43ab-a43a-c1a6ec909a27" as="document">
+    <style>
+        @import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,450,650,700,800&f[]=ibm-plex-mono@450&display=swap');
+        :root {
+            --sp-canvas: #e3e2de;
+            --sp-surface: #f4f3ef;
+            --sp-surface-raised: #ffffff;
+            --sp-ink: #141414;
+            --sp-ink-secondary: #444343;
+            --sp-ink-muted: #6a6966;
+            --sp-border: #c7c7c7;
+            --sp-border-strong: #8d8c88;
+            --sp-cobalt: #1351aa;
+            --sp-cobalt-hover: #0f3f86;
+            --sp-cobalt-soft: #dce6f3;
+            --sp-cobalt-border: #8dabd1;
+            --sp-font-ui: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+            --sp-font-mono: 'IBM Plex Mono', monospace;
+        }
+        body {
+            font-family: var(--sp-font-ui);
+            background-color: var(--sp-canvas);
+            color: var(--sp-ink);
+            margin: 0;
+        }
+        .sp-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr 288px;
+            gap: 24px;
+            max-width: 1536px;
+            margin: 0 auto;
+            padding: 0 32px;
+        }
+        .sp-btn-primary {
+            background-color: var(--sp-cobalt);
+            color: #fff;
+            height: 48px;
+            padding: 0 24px;
+            display: inline-flex;
+            align-items: center;
+            font-weight: 650;
+            transition: background-color 150ms linear;
+        }
+        .sp-btn-primary:hover {
+            background-color: var(--sp-cobalt-hover);
+        }
+        .sp-mono {
+            font-family: var(--sp-font-mono);
+            font-size: 13px;
+        }
+        html { background-color: var(--sp-canvas); }
+        @view-transition { navigation: auto; }
+        ::view-transition { background-color: var(--sp-canvas); }
+        ::view-transition-old(main-nav),
+        ::view-transition-new(main-nav) {
+            animation: none;
+            mix-blend-mode: normal;
+        }
+        ::view-transition-old(main-content) {
+            animation: 0.25s ease-out both fade-out;
+        }
+        ::view-transition-new(main-content) {
+            animation: 0.25s ease-in 0.1s both fade-in;
+        }
+        @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex flex-col">
+        <header class="h-[56px] border-b border-[var(--sp-border)] bg-[var(--sp-surface-raised)] flex items-center justify-between px-8 z-50">
+            <div class="flex items-center gap-6">
+                <span class="text-[18px] font-bold tracking-tight">SpecProof</span>
+                <div class="h-4 w-px bg-[var(--sp-border)]"></div>
+                <div class="flex items-center gap-2 text-[14px] font-medium text-[var(--sp-ink-muted)]">
+                    <span>Verification Workspace</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-[13px]">
+                <span class="text-[var(--sp-ink-muted)] italic">Autosaved</span>
+                <a href="https://p.superdesign.dev/draft/b314ba70-184d-4282-9e8d-4f24fd77ac2a" id="header-exit-link" class="text-[var(--sp-ink)] font-semibold border-b border-[var(--sp-ink)] hover:text-[var(--sp-cobalt)] hover:border-[var(--sp-cobalt)]">Save & exit</a>
+            </div>
+        </header>
+
+        <div class="sp-grid mt-8 flex-1">
+            <nav class="flex flex-col gap-1" style="view-transition-name: main-nav">
+                <div class="text-[12px] font-bold tracking-[0.08em] text-[var(--sp-ink-muted)] uppercase mb-4">Verification Stage</div>
+                <a href="https://p.superdesign.dev/draft/44d784ab-b828-46c2-85d4-917ac137f84f" id="stage-1-link" class="flex items-center gap-3 px-4 py-3 bg-[var(--sp-surface)] border-l-[3px] border-[var(--sp-cobalt)]">
+                    <iconify-icon icon="lucide:circle" class="text-[var(--sp-cobalt)] text-lg"></iconify-icon>
+                    <span class="font-bold text-[var(--sp-ink)]">Project</span>
+                </a>
+                <div class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink-muted)] cursor-not-allowed opacity-50">
+                    <iconify-icon icon="lucide:lock" class="text-lg"></iconify-icon>
+                    <span class="font-medium">Intent</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink-muted)] cursor-not-allowed opacity-50">
+                    <iconify-icon icon="lucide:lock" class="text-lg"></iconify-icon>
+                    <span class="font-medium">Plan</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink-muted)] cursor-not-allowed opacity-50">
+                    <iconify-icon icon="lucide:lock" class="text-lg"></iconify-icon>
+                    <span class="font-medium">Verify</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink-muted)] cursor-not-allowed opacity-50">
+                    <iconify-icon icon="lucide:lock" class="text-lg"></iconify-icon>
+                    <span class="font-medium">Resolve</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink-muted)] cursor-not-allowed opacity-50">
+                    <iconify-icon icon="lucide:lock" class="text-lg"></iconify-icon>
+                    <span class="font-medium">Report</span>
+                </div>
+            </nav>
+
+            <main class="max-w-[840px] mb-20" style="view-transition-name: main-content">
+                <div class="mb-8">
+                    <span class="text-[12px] font-bold tracking-[0.08em] text-[var(--sp-ink-muted)] uppercase mb-2 block">Stage 1 of 6 · Project</span>
+                    <h1 class="text-[32px] font-bold tracking-tight mb-2">Connect what you want to verify</h1>
+                    <p class="text-[18px] text-[var(--sp-ink-secondary)]">Select the source material that defines your current implementation.</p>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="grid grid-cols-3 gap-4">
+                        <button class="p-6 border-2 border-[var(--sp-cobalt)] bg-[var(--sp-surface-raised)] text-left flex flex-col gap-3 relative">
+                            <div class="absolute top-3 right-3 text-[var(--sp-cobalt)] text-xl">
+                                <iconify-icon icon="lucide:check-circle"></iconify-icon>
+                            </div>
+                            <iconify-icon icon="lucide:github" class="text-3xl"></iconify-icon>
+                            <div>
+                                <div class="font-bold">GitHub Repository</div>
+                                <div class="text-[13px] text-[var(--sp-ink-muted)]">Import from account</div>
+                            </div>
+                        </button>
+                        <button class="p-6 border border-[var(--sp-border)] bg-[var(--sp-surface)] text-left flex flex-col gap-3 hover:border-[var(--sp-border-strong)] transition-colors">
+                            <iconify-icon icon="lucide:file-archive" class="text-3xl text-[var(--sp-ink-muted)]"></iconify-icon>
+                            <div>
+                                <div class="font-bold">ZIP Upload</div>
+                                <div class="text-[13px] text-[var(--sp-ink-muted)]">Upload local archive</div>
+                            </div>
+                        </button>
+                        <button class="p-6 border border-[var(--sp-border)] bg-[var(--sp-surface)] text-left flex flex-col gap-3 hover:border-[var(--sp-border-strong)] transition-colors">
+                            <iconify-icon icon="lucide:flask-conical" class="text-3xl text-[var(--sp-ink-muted)]"></iconify-icon>
+                            <div>
+                                <div class="font-bold">Demo Repository</div>
+                                <div class="text-[13px] text-[var(--sp-ink-muted)]">Try sample project</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)] p-8 space-y-8 animate-in fade-in slide-in-from-top-4 duration-500">
+                        <div class="grid grid-cols-2 gap-8">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[12px] font-bold text-[var(--sp-ink-muted)] uppercase">Connected Account</label>
+                                <div class="flex items-center gap-3 p-3 border border-[var(--sp-border)] bg-[var(--sp-surface)]">
+                                    <img src="https://github.com/jayesh.png" class="w-6 h-6 rounded-full" alt="User">
+                                    <span class="font-semibold">jayesh</span>
+                                    <span class="ml-auto text-[11px] font-bold text-[var(--sp-verified)] bg-[var(--sp-verified-bg)] px-1.5 py-0.5 border border-[var(--sp-verified-border)]">CONNECTED</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[12px] font-bold text-[var(--sp-ink-muted)] uppercase">Repository</label>
+                                <div class="relative">
+                                    <div class="flex items-center gap-3 p-3 border border-[var(--sp-border-strong)]">
+                                        <iconify-icon icon="lucide:search" class="text-[var(--sp-ink-muted)]"></iconify-icon>
+                                        <span class="font-semibold">jayesh/sample-auth-app</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-2 max-w-md">
+                            <label class="text-[12px] font-bold text-[var(--sp-ink-muted)] uppercase">Branch</label>
+                            <div class="flex items-center justify-between p-3 border border-[var(--sp-border-strong)] bg-white cursor-pointer">
+                                <div class="flex items-center gap-2">
+                                    <iconify-icon icon="lucide:git-branch" class="text-[var(--sp-ink-muted)]"></iconify-icon>
+                                    <span class="font-semibold">feature/password-reset</span>
+                                </div>
+                                <iconify-icon icon="lucide:chevron-down" class="text-[var(--sp-ink-muted)]"></iconify-icon>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3 p-4 bg-[var(--sp-surface)] border border-[var(--sp-border)]">
+                            <iconify-icon icon="lucide:info" class="text-[var(--sp-ink-muted)] mt-0.5"></iconify-icon>
+                            <p class="text-[14px] text-[var(--sp-ink-secondary)]">
+                                The selected commit will be <span class="font-bold">pinned</span> when imported. Any subsequent changes to the repository will not affect this verification until manually refreshed.
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-4 pt-4">
+                            <a href="https://p.superdesign.dev/draft/3d57cf3a-7287-4470-b9d7-3998e8c3a00a" id="import-repo-btn" class="sp-btn-primary gap-2">
+                                Import repository
+                                <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                            </a>
+                            <a href="https://p.superdesign.dev/draft/b314ba70-184d-4282-9e8d-4f24fd77ac2a" id="secondary-exit-link" class="text-[14px] font-bold text-[var(--sp-ink-muted)] hover:text-[var(--sp-ink)] px-4">Save & exit</a>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="flex flex-col gap-8">
+                <div class="bg-[var(--sp-surface)] border border-[var(--sp-border)] p-6">
+                    <div class="text-[12px] font-bold tracking-[0.08em] text-[var(--sp-ink-muted)] uppercase mb-6">Verification Brief</div>
+                    <div class="space-y-6">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[12px] font-bold text-[var(--sp-ink-muted)]">Repository</span>
+                            <span class="text-[14px] font-semibold italic text-[var(--sp-ink-muted)]">Source not yet pinned</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[12px] font-bold text-[var(--sp-ink-muted)]">Status</span>
+                            <span class="text-[14px] font-semibold">Repository unchanged</span>
+                        </div>
+                        <div class="h-px bg-[var(--sp-border)]"></div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[12px] font-bold text-[var(--sp-ink-muted)] italic">Prerequisites</span>
+                            <div class="flex items-center gap-2 text-[13px] text-[var(--sp-ink-muted)]">
+                                <iconify-icon icon="lucide:lock" class="text-[10px]"></iconify-icon>
+                                <span>Import project first</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</body>
+</html>

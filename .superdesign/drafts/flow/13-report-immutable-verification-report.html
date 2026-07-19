@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Immutable Verification Report | SpecProof</title>
+    <meta name="view-transition" content="same-origin">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/8f8c9845-4683-4a4b-9b03-8719fabde7c2" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/39f92a14-44d6-4c9a-b0b9-e37a81770878" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/60eb2999-87f8-4218-8b60-1c9351f1d9a7" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/2479a9df-6724-4fa9-8677-f91c3f5fc32c" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/65d64c40-2b5a-473e-a907-438bd362947e" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/dfbaf6fb-a63a-49cd-84c5-84190299b188" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/d8ad4a00-22f5-4e9d-8a7a-7aebddfb0364" as="document">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <style>
+        @import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,450,650,700,800&f[]=ibm-plex-mono@450&display=swap');
+        :root {
+            --sp-canvas: #e3e2de;
+            --sp-surface: #f4f3ef;
+            --sp-surface-raised: #ffffff;
+            --sp-ink: #141414;
+            --sp-ink-secondary: #444343;
+            --sp-ink-muted: #6a6966;
+            --sp-border: #c7c7c7;
+            --sp-border-strong: #8d8c88;
+            --sp-cobalt: #1351aa;
+            --sp-cobalt-hover: #0f3f86;
+            --sp-cobalt-soft: #dce6f3;
+            --sp-cobalt-border: #8dabd1;
+            --sp-verified: #176b45;
+            --sp-verified-bg: #dfeee5;
+            --sp-verified-border: #9dc8af;
+            --sp-unmet: #962f2a;
+            --sp-unmet-bg: #f1dedb;
+            --sp-unmet-border: #d9aaa4;
+            --sp-font-ui: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+            --sp-font-mono: 'IBM Plex Mono', monospace;
+        }
+        html { background-color: var(--sp-canvas); }
+        @view-transition { navigation: auto; }
+        ::view-transition { background-color: var(--sp-canvas); }
+        ::view-transition-old(header), ::view-transition-new(header),
+        ::view-transition-old(sidebar), ::view-transition-new(sidebar) {
+            animation: none;
+            mix-blend-mode: normal;
+        }
+        ::view-transition-old(main-content) {
+            animation: 0.25s ease-out both fade-out;
+        }
+        ::view-transition-new(main-content) {
+            animation: 0.25s ease-in 0.1s both fade-in;
+        }
+        @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        header { view-transition-name: header; }
+        nav { view-transition-name: sidebar; }
+        main { view-transition-name: main-content; }
+        .sp-grid { 
+            display: grid; 
+            grid-template-columns: 240px 1fr 300px; 
+            gap: 32px; 
+            max-width: 1536px; 
+            margin: 0 auto; 
+            padding: 0 32px; 
+        }
+        .sp-mono { font-family: var(--sp-font-mono); font-size: 13px; }
+        .sp-btn-primary { 
+            background-color: var(--sp-cobalt); 
+            color: white; 
+            height: 48px; 
+            padding: 0 24px; 
+            display: inline-flex; 
+            items-center: center; 
+            justify-content: center;
+            font-weight: 650; 
+            transition: background-color 150ms linear; 
+            gap: 8px;
+        }
+        .sp-btn-primary:hover { background-color: var(--sp-cobalt-hover); }
+        .sp-btn-outline {
+            border: 1px solid var(--sp-border-strong);
+            height: 40px;
+            padding: 0 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            background: var(--sp-surface-raised);
+            color: var(--sp-ink);
+        }
+        .sp-btn-outline:hover { background: var(--sp-surface); }
+    </style>
+</head>
+<body class="font-['General_Sans'] text-[var(--sp-ink)]">
+    <div class="min-h-screen flex flex-col">
+        <header class="h-[56px] border-b border-[var(--sp-border)] bg-[var(--sp-surface-raised)] flex items-center justify-between px-8 z-50">
+            <div class="flex items-center gap-6">
+                <span class="text-[18px] font-bold tracking-tight">SpecProof</span>
+                <div class="h-4 w-px bg-[var(--sp-border)]"></div>
+                <div class="flex items-center gap-2 text-[14px] font-medium">
+                    <iconify-icon icon="lucide:github" class="text-lg"></iconify-icon>
+                    <span class="text-[var(--sp-ink-secondary)]">jayesh/sample-auth-app</span>
+                    <span class="text-[var(--sp-ink-muted)]">/</span>
+                    <span class="text-[var(--sp-ink-secondary)]">feature/password-reset</span>
+                    <code class="sp-mono bg-[var(--sp-surface)] px-1.5 py-0.5 border border-[var(--sp-border)]">c19e5b2</code>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-[13px]">
+                <div class="flex items-center gap-2 px-2 py-1 bg-[var(--sp-surface)] border border-[var(--sp-border)] font-medium">
+                    <span class="text-[var(--sp-ink-muted)]">Run</span>
+                    <span>v1</span>
+                </div>
+                <span class="text-[var(--sp-ink-muted)] italic">Autosaved</span>
+                <a href="#" id="header-exit-link" class="text-[var(--sp-ink)] font-semibold border-b border-[var(--sp-ink)] hover:text-[var(--sp-cobalt)] hover:border-[var(--sp-cobalt)]">Save & exit</a>
+            </div>
+        </header>
+
+        <div class="sp-grid mt-8 flex-1 pb-20">
+            <nav class="flex flex-col gap-1">
+                <div class="text-[12px] font-bold tracking-[0.08em] text-[var(--sp-ink-muted)] uppercase mb-4">Verification Stage</div>
+                <a href="https://p.superdesign.dev/draft/3d57cf3a-7287-4470-b9d7-3998e8c3a00a" id="stage-1-link" class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink)] hover:bg-[var(--sp-surface)] transition-colors border-l-3 border-transparent">
+                    <iconify-icon icon="lucide:check-circle" class="text-[var(--sp-ink)] text-lg"></iconify-icon>
+                    <span class="font-medium">Project</span>
+                </a>
+                <a href="https://p.superdesign.dev/draft/6d421655-f628-46b4-a091-88bf38c15686" id="stage-2-link" class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink)] hover:bg-[var(--sp-surface)] transition-colors border-l-3 border-transparent">
+                    <iconify-icon icon="lucide:check-circle" class="text-[var(--sp-ink)] text-lg"></iconify-icon>
+                    <span class="font-medium">Intent</span>
+                </a>
+                <a href="https://p.superdesign.dev/draft/bda55772-edc8-49f5-a743-2a4fb0354102" id="stage-3-link" class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink)] hover:bg-[var(--sp-surface)] transition-colors border-l-3 border-transparent">
+                    <iconify-icon icon="lucide:check-circle" class="text-[var(--sp-ink)] text-lg"></iconify-icon>
+                    <span class="font-medium">Plan</span>
+                </a>
+                <a href="https://p.superdesign.dev/draft/65d64c40-2b5a-473e-a907-438bd362947e" id="stage-4-link" class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink)] hover:bg-[var(--sp-surface)] transition-colors border-l-3 border-transparent">
+                    <iconify-icon icon="lucide:check-circle" class="text-[var(--sp-ink)] text-lg"></iconify-icon>
+                    <span class="font-medium">Verify</span>
+                </a>
+                <a href="https://p.superdesign.dev/draft/2479a9df-6724-4fa9-8677-f91c3f5fc32c" id="stage-5-link" class="flex items-center gap-3 px-4 py-3 text-[var(--sp-ink)] hover:bg-[var(--sp-surface)] transition-colors border-l-3 border-transparent">
+                    <iconify-icon icon="lucide:check-circle" class="text-[var(--sp-ink)] text-lg"></iconify-icon>
+                    <span class="font-medium">Resolve</span>
+                </a>
+                <div class="flex items-center gap-3 px-4 py-3 bg-[var(--sp-surface)] border-l-[3px] border-[var(--sp-cobalt)]" aria-current="step">
+                    <iconify-icon icon="lucide:file-text" class="text-[var(--sp-cobalt)] text-lg"></iconify-icon>
+                    <span class="font-bold text-[var(--sp-ink)]">Report</span>
+                </div>
+            </nav>
+
+            <main class="min-w-0">
+                <div class="mb-8 flex items-end justify-between">
+                    <div>
+                        <span class="text-[12px] font-bold tracking-[0.08em] text-[var(--sp-ink-muted)] uppercase mb-2 block">Stage 6 of 6 · Report</span>
+                        <h1 class="text-[32px] font-bold tracking-tight mb-2">Verification Report</h1>
+                        <div class="flex items-center gap-2 text-[var(--sp-verified)]">
+                            <iconify-icon icon="lucide:verified" class="text-2xl"></iconify-icon>
+                            <span class="text-[18px] font-semibold">Verified report · 100% intent coverage</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button class="sp-btn-outline"><iconify-icon icon="lucide:file-down"></iconify-icon> Download PDF</button>
+                        <a href="https://p.superdesign.dev/draft/d8ad4a00-22f5-4e9d-8a7a-7aebddfb0364" id="cta-publish-pr" class="sp-btn-primary">Create verified pull request <iconify-icon icon="lucide:external-link"></iconify-icon></a>
+                    </div>
+                </div>
+
+                <div class="space-y-12">
+                    <section id="original-intent" class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)]">
+                        <div class="p-6 border-b border-[var(--sp-border)] bg-[var(--sp-surface)] flex justify-between items-center">
+                            <h2 class="font-bold uppercase tracking-wider text-[13px] text-[var(--sp-ink-secondary)]">1. Original Intent</h2>
+                            <span class="sp-mono text-[11px] px-2 py-0.5 border border-[var(--sp-border)] bg-white">INTENT_ID: CF-921</span>
+                        </div>
+                        <div class="p-8">
+                            <div class="flex gap-6">
+                                <div class="flex-shrink-0 w-12 h-12 rounded-full bg-[var(--sp-cobalt-soft)] flex items-center justify-center text-[var(--sp-cobalt)]">
+                                    <iconify-icon icon="lucide:quote" class="text-xl"></iconify-icon>
+                                </div>
+                                <div class="prose">
+                                    <p class="text-[18px] leading-relaxed font-medium text-[var(--sp-ink)]">
+                                        "Implement password reset security hardening: tokens must expire after 15 minutes, be single-use only, and invalidation must occur when a new request is made. The UI should not leak email existence."
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="confirmed-requirements" class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)]">
+                        <div class="p-6 border-b border-[var(--sp-border)] bg-[var(--sp-surface)] flex justify-between items-center">
+                            <h2 class="font-bold uppercase tracking-wider text-[13px] text-[var(--sp-ink-secondary)]">2. Confirmed Requirements to Verify</h2>
+                        </div>
+                        <div class="p-0">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="border-b border-[var(--sp-border)] bg-[var(--sp-surface)]">
+                                        <th class="px-8 py-3 sp-mono text-[11px] text-[var(--sp-ink-muted)]">ID</th>
+                                        <th class="px-8 py-3 sp-mono text-[11px] text-[var(--sp-ink-muted)]">Requirement Description</th>
+                                        <th class="px-8 py-3 sp-mono text-[11px] text-[var(--sp-ink-muted)]">Success Criteria</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-[var(--sp-border)]">
+                                    <tr>
+                                        <td class="px-8 py-4 sp-mono">REQ-01</td>
+                                        <td class="px-8 py-4 font-semibold">Temporal Expiry</td>
+                                        <td class="px-8 py-4 text-[14px] text-[var(--sp-ink-secondary)]">Reset links invalid after 15 min</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-8 py-4 sp-mono">REQ-02</td>
+                                        <td class="px-8 py-4 font-semibold">Single Use Policy</td>
+                                        <td class="px-8 py-4 text-[14px] text-[var(--sp-ink-secondary)]">Tokens consumed upon successful reset</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-8 py-4 sp-mono">REQ-03</td>
+                                        <td class="px-8 py-4 font-semibold">Token Revocation</td>
+                                        <td class="px-8 py-4 text-[14px] text-[var(--sp-ink-secondary)]">New requests invalidate existing tokens</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-8 py-4 sp-mono">REQ-04</td>
+                                        <td class="px-8 py-4 font-semibold">Data Privacy</td>
+                                        <td class="px-8 py-4 text-[14px] text-[var(--sp-ink-secondary)]">Uniform response for known/unknown emails</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="before-after" class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)]">
+                        <div class="p-6 border-b border-[var(--sp-border)] bg-[var(--sp-surface)] flex justify-between items-center">
+                            <h2 class="font-bold uppercase tracking-wider text-[13px] text-[var(--sp-ink-secondary)]">3. Before-and-After Results</h2>
+                        </div>
+                        <div class="p-8 grid grid-cols-2 gap-8">
+                            <div>
+                                <h3 class="text-[12px] font-bold text-[var(--sp-ink-muted)] uppercase mb-4">Base State (c19e5b2)</h3>
+                                <div class="p-6 border border-[var(--sp-border)] bg-[var(--sp-surface)]">
+                                    <div class="flex items-center gap-4 text-[var(--sp-unmet)]">
+                                        <span class="text-3xl font-bold">50%</span>
+                                        <span class="font-semibold">2 of 4 Passed</span>
+                                    </div>
+                                    <div class="mt-4 space-y-2">
+                                        <div class="flex items-center gap-2 text-[12px]"><iconify-icon icon="lucide:check" class="text-[var(--sp-verified)]"></iconify-icon> REQ-01 Expiry</div>
+                                        <div class="flex items-center gap-2 text-[12px] text-[var(--sp-unmet)] font-bold"><iconify-icon icon="lucide:x"></iconify-icon> REQ-02 Single Use</div>
+                                        <div class="flex items-center gap-2 text-[12px] text-[var(--sp-unmet)] font-bold"><iconify-icon icon="lucide:x"></iconify-icon> REQ-03 Invalidation</div>
+                                        <div class="flex items-center gap-2 text-[12px]"><iconify-icon icon="lucide:check" class="text-[var(--sp-verified)]"></iconify-icon> REQ-04 Privacy</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-[12px] font-bold text-[var(--sp-ink-muted)] uppercase mb-4">Verified State (8fa12d)</h3>
+                                <div class="p-6 border-2 border-[var(--sp-verified-border)] bg-[var(--sp-verified-bg)]">
+                                    <div class="flex items-center gap-4 text-[var(--sp-verified)]">
+                                        <span class="text-3xl font-bold">100%</span>
+                                        <span class="font-semibold">4 of 4 Passed</span>
+                                    </div>
+                                    <div class="mt-4 space-y-2">
+                                        <div class="flex items-center gap-2 text-[12px]"><iconify-icon icon="lucide:check-circle"></iconify-icon> REQ-01 Expiry</div>
+                                        <div class="flex items-center gap-2 text-[12px]"><iconify-icon icon="lucide:check-circle"></iconify-icon> REQ-02 Single Use</div>
+                                        <div class="flex items-center gap-2 text-[12px]"><iconify-icon icon="lucide:check-circle"></iconify-icon> REQ-03 Invalidation</div>
+                                        <div class="flex items-center gap-2 text-[12px]"><iconify-icon icon="lucide:check-circle"></iconify-icon> REQ-04 Privacy</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="evidence" class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)]">
+                        <div class="p-6 border-b border-[var(--sp-border)] bg-[var(--sp-surface)] flex justify-between items-center">
+                            <h2 class="font-bold uppercase tracking-wider text-[13px] text-[var(--sp-ink-secondary)]">4. Evidence per Requirement</h2>
+                        </div>
+                        <div class="p-8 space-y-6">
+                            <div class="border border-[var(--sp-border)] rounded overflow-hidden">
+                                <div class="bg-[var(--sp-surface)] px-4 py-2 border-b border-[var(--sp-border)] flex items-center justify-between">
+                                    <span class="font-bold text-[13px]">REQ-02: Single Use Policy</span>
+                                    <span class="text-[var(--sp-verified)] text-[11px] font-bold">EVIDENCE_HASH: 7a82...e9</span>
+                                </div>
+                                <div class="p-4 bg-gray-50">
+                                    <pre class="sp-mono whitespace-pre-wrap text-[12px]">RUNNING verification_test_7.js...
+[INFO] Initializing token flow
+[STEP 1] Request reset for user@example.com -> Token: t_882
+[STEP 2] Perform reset with t_882 -> SUCCESS (Status 204)
+[STEP 3] Retrying reset with t_882 -> REJECTED (Status 401)
+[RESULT] Token successfully consumed. Verification Passed.</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="final-patch" class="bg-[var(--sp-surface-raised)] border border-[var(--sp-border)]">
+                        <div class="p-6 border-b border-[var(--sp-border)] bg-[var(--sp-surface)] flex justify-between items-center">
+                            <h2 class="font-bold uppercase tracking-wider text-[13px] text-[var(--sp-ink-secondary)]">5. Final Patch</h2>
+                            <button class="text-[var(--sp-cobalt)] text-[12px] font-bold uppercase flex items-center gap-1">
+                                <iconify-icon icon="lucide:copy"></iconify-icon> Copy Patch
+                            </button>
+                        </div>
+                        <div class="p-4">
+                            <pre class="sp-mono bg-[#1e1e1e] text-green-400 p-6 overflow-x-auto text-[13px] leading-relaxed">
+--- a/services/auth.js
++++ b/services/auth.js
+@@ -84,5 +84,7 @@
+-   await db.tokens.update({ userId, active: true });
++   await db.tokens.update({ userId, status: 'revoked' }, { where: { status: 'active' } });
+    const token = generateSecureToken();
++   await db.tokens.create({ token, userId, status: 'active' });
++   return token;
+                            </pre>
+                        </div>
+                    </section>
+                </div>
+            </main>
+
+            <aside class="flex flex-col gap-8">
+                <div class="bg-[var(--sp-surface)] border border-[var(--sp-border)] p-6">
+                    <div class="text-[12px] font-bold tracking-[0.08em] text-[var(--sp-ink-muted)] uppercase mb-6">Provenance Metadata</div>
+                    <div class="space-y-4">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase">Verified Commit</span>
+                            <span class="sp-mono font-semibold">8fa12d91...</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase">Runner Image</span>
+                            <span class="text-[13px] font-semibold">specproof-verified:2.4.1</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase">Test Hash</span>
+                            <span class="sp-mono text-[13px] break-all text-[var(--sp-ink-secondary)]">sha256:d8e8fca21c...</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase">Model Version</span>
+                            <span class="text-[13px] font-semibold">Llama-Spec-V3 (Prompt v1.2)</span>
+                        </div>
+                        <div class="h-px bg-[var(--sp-border)] my-2"></div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase">Timestamp</span>
+                            <span class="text-[13px] font-semibold">2024-05-24 14:22:01 UTC</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[11px] font-bold text-[var(--sp-ink-muted)] uppercase">Report ID</span>
+                            <span class="sp-mono text-[13px]">RPT-2024-99-AF</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <button class="sp-btn-outline w-full justify-center"><iconify-icon icon="lucide:shield-check"></iconify-icon> Download signed JSON</button>
+                    <button class="sp-btn-outline w-full justify-center"><iconify-icon icon="lucide:refresh-cw"></iconify-icon> Rerun Verification</button>
+                </div>
+
+                <div class="border border-[var(--sp-border)] p-6 bg-[var(--sp-surface-raised)]">
+                    <h4 class="text-[14px] font-bold mb-3">Final Action Required</h4>
+                    <p class="text-[13px] text-[var(--sp-ink-secondary)] mb-4">The report is complete and all requirements are met. You can now push this verified fix to the repository.</p>
+                    <div class="space-y-3">
+                         <button class="w-full text-[13px] font-bold py-2 bg-[var(--sp-verified-bg)] text-[var(--sp-verified)] border border-[var(--sp-verified-border)]">Approve Report</button>
+                         <button class="w-full text-[13px] font-bold py-2 text-[var(--sp-unmet)] hover:underline">Reject Findings</button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</body>
+</html>

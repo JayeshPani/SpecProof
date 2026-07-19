@@ -1,0 +1,95 @@
+{
+  "projectId": "f909ca27-9998-4f42-a368-66963c3584f2",
+  "canvasUrl": "https://superdesign.dev/teams/142a11ca-be92-4fc1-b24f-2f6c76bb26f5/projects/f909ca27-9998-4f42-a368-66963c3584f2",
+  "rootDraftId": "8f8c9845-4683-4a4b-9b03-8719fabde7c2",
+  "batches": {
+    "setup_and_verify": [
+      {
+        "title": "Dashboard — First Verification",
+        "draftId": "b314ba70-184d-4282-9e8d-4f24fd77ac2a",
+        "nodeId": "draft-variant-b314ba70-184d-4282-9e8d-4f24fd77ac2a",
+        "previewUrl": "https://p.superdesign.dev/draft/b314ba70-184d-4282-9e8d-4f24fd77ac2a"
+      },
+      {
+        "title": "Dashboard — Resume and Needs Attention",
+        "draftId": "5c22de82-4ee2-4cc6-bc6f-6b7056a37e3d",
+        "nodeId": "draft-variant-5c22de82-4ee2-4cc6-bc6f-6b7056a37e3d",
+        "previewUrl": "https://p.superdesign.dev/draft/5c22de82-4ee2-4cc6-bc6f-6b7056a37e3d"
+      },
+      {
+        "title": "Project — Connect Repository",
+        "draftId": "44d784ab-b828-46c2-85d4-917ac137f84f",
+        "nodeId": "draft-variant-44d784ab-b828-46c2-85d4-917ac137f84f",
+        "previewUrl": "https://p.superdesign.dev/draft/44d784ab-b828-46c2-85d4-917ac137f84f"
+      },
+      {
+        "title": "Project — Imported and Pinned",
+        "draftId": "3d57cf3a-7287-4470-b9d7-3998e8c3a00a",
+        "nodeId": "draft-variant-3d57cf3a-7287-4470-b9d7-3998e8c3a00a",
+        "previewUrl": "https://p.superdesign.dev/draft/3d57cf3a-7287-4470-b9d7-3998e8c3a00a"
+      },
+      {
+        "title": "Intent — Describe the Feature",
+        "draftId": "57867b7a-d3e2-4650-b2d9-b1913c26ec78",
+        "nodeId": "draft-variant-57867b7a-d3e2-4650-b2d9-b1913c26ec78",
+        "previewUrl": "https://p.superdesign.dev/draft/57867b7a-d3e2-4650-b2d9-b1913c26ec78"
+      },
+      {
+        "title": "Intent — Review Requirements",
+        "draftId": "6d421655-f628-46b4-a091-88bf38c15686",
+        "nodeId": "draft-variant-6d421655-f628-46b4-a091-88bf38c15686",
+        "previewUrl": "https://p.superdesign.dev/draft/6d421655-f628-46b4-a091-88bf38c15686"
+      },
+      {
+        "title": "Plan — Authorize Verification",
+        "draftId": "bda55772-edc8-49f5-a743-2a4fb0354102",
+        "nodeId": "draft-variant-bda55772-edc8-49f5-a743-2a4fb0354102",
+        "previewUrl": "https://p.superdesign.dev/draft/bda55772-edc8-49f5-a743-2a4fb0354102"
+      },
+      {
+        "title": "Verify — Live Verification",
+        "draftId": "f7243c3b-0cf4-43ab-a43a-c1a6ec909a27",
+        "nodeId": "draft-variant-f7243c3b-0cf4-43ab-a43a-c1a6ec909a27",
+        "previewUrl": "https://p.superdesign.dev/draft/f7243c3b-0cf4-43ab-a43a-c1a6ec909a27"
+      }
+    ],
+    "resolve_and_report": [
+      {
+        "title": "Resolve — Failed Requirement Evidence",
+        "draftId": "39f92a14-44d6-4c9a-b0b9-e37a81770878",
+        "nodeId": "draft-variant-39f92a14-44d6-4c9a-b0b9-e37a81770878",
+        "previewUrl": "https://p.superdesign.dev/draft/39f92a14-44d6-4c9a-b0b9-e37a81770878"
+      },
+      {
+        "title": "Resolve — Review Fix Proposal",
+        "draftId": "60eb2999-87f8-4218-8b60-1c9351f1d9a7",
+        "nodeId": "draft-variant-60eb2999-87f8-4218-8b60-1c9351f1d9a7",
+        "previewUrl": "https://p.superdesign.dev/draft/60eb2999-87f8-4218-8b60-1c9351f1d9a7"
+      },
+      {
+        "title": "Resolve — Patch Review",
+        "draftId": "2479a9df-6724-4fa9-8677-f91c3f5fc32c",
+        "nodeId": "draft-variant-2479a9df-6724-4fa9-8677-f91c3f5fc32c",
+        "previewUrl": "https://p.superdesign.dev/draft/2479a9df-6724-4fa9-8677-f91c3f5fc32c"
+      },
+      {
+        "title": "Resolve — Reverification Complete",
+        "draftId": "65d64c40-2b5a-473e-a907-438bd362947e",
+        "nodeId": "draft-variant-65d64c40-2b5a-473e-a907-438bd362947e",
+        "previewUrl": "https://p.superdesign.dev/draft/65d64c40-2b5a-473e-a907-438bd362947e"
+      },
+      {
+        "title": "Report — Immutable Verification Report",
+        "draftId": "dfbaf6fb-a63a-49cd-84c5-84190299b188",
+        "nodeId": "draft-variant-dfbaf6fb-a63a-49cd-84c5-84190299b188",
+        "previewUrl": "https://p.superdesign.dev/draft/dfbaf6fb-a63a-49cd-84c5-84190299b188"
+      },
+      {
+        "title": "Report — Publish Verified Pull Request",
+        "draftId": "d8ad4a00-22f5-4e9d-8a7a-7aebddfb0364",
+        "nodeId": "draft-variant-d8ad4a00-22f5-4e9d-8a7a-7aebddfb0364",
+        "previewUrl": "https://p.superdesign.dev/draft/d8ad4a00-22f5-4e9d-8a7a-7aebddfb0364"
+      }
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "anchorDraftId": "8f8c9845-4683-4a4b-9b03-8719fabde7c2",
+  "designSystem": ".superdesign/design-system.md",
+  "tokenCss": ".superdesign/globals.css",
+  "batches": {
+    "setup_and_verify": [
+      {
+        "title": "Dashboard — First Verification",
+        "prompt": "Create the first-use SpecProof dashboard outside an active verification. Use the compact global top bar with SpecProof, Dashboard, Projects, Reports, help, and account. The main area answers What should I do first with a concise promise: Prove the code matches the request. Show a simple three-part lifecycle preview: connect a project, confirm requirements, verify with evidence. Include exactly one dominant CTA, Start verification, and one secondary action, Try the demonstration repository. Add a short privacy and sandbox boundary note. Do not show empty analytics, recent-project placeholders, agent activity, technical setup forms, or the six-stage rail."
+      },
+      {
+        "title": "Dashboard — Resume and Needs Attention",
+        "prompt": "Create the returning-user SpecProof dashboard outside an active verification. Lead with Continue where you left off and prioritize runs in this order: waiting for user, system error, running, draft, completed. The first card is Sample Auth App on feature/password-reset with 2 unmet requirements and one CTA Review 2 unmet requirements. Include one running verification card with current phase and View live verification, one saved draft with Continue setup, and one completed verified report with View report. Put summary analytics below active work, not above it. Each card has one state-derived action. Distinguish system errors from requirement outcomes and show last activity. Include a dominant Start new verification action in the page header without competing with the needs-attention card."
+      },
+      {
+        "title": "Project — Connect Repository",
+        "prompt": "Create Stage 1 of 6, Project, in the persistent verification workspace. The task title is Connect what you want to verify. Show three source choices: GitHub repository, ZIP upload, and demonstration repository. Depict GitHub as selected, then progressively reveal a connected GitHub account, repository selector set to jayesh/sample-auth-app, branch selector set to feature/password-reset, and a note that the selected commit will be pinned when imported. Use exactly one dominant CTA, Import repository. Save and exit is secondary. Future stages are locked with readable prerequisites. The Verification Brief says source not yet pinned and repository unchanged. Do not show intent fields, project analysis results, or verification controls."
+      },
+      {
+        "title": "Project — Imported and Pinned",
+        "prompt": "Create the successful completion state of Stage 1 of 6, Project. Show a completed import timeline for authorization, clone, stack detection, and project map. Lead with Repository connected and pinned. Show branch feature/password-reset, commit c19e5b2, FastAPI, Python, Pytest, SQLite, and 14 existing tests. Include a compact project tree with authentication files highlighted and View full project map as a disclosure. Add one concise sandbox/privacy note. Use exactly one dominant CTA, Continue to intent. Include a recoverable import-error banner pattern as a quiet alternate state with what was preserved, Retry import, and Switch source, but keep the successful state primary."
+      },
+      {
+        "title": "Intent — Describe the Feature",
+        "prompt": "Create Stage 2 of 6, Intent, with Project complete. The task title is Describe what the feature must prove. Show one large textarea containing the password-reset requirement. Put issue description, product requirements document, Codex transcript, acceptance criteria, and pull-request description under a collapsed Add supporting context disclosure. Show autosave and explain that SpecProof will create editable requirements, not change code. Use exactly one dominant CTA, Generate requirements. The Verification Brief shows the pinned repository and Contract not generated. Do not show generated requirements or verification plan details yet."
+      },
+      {
+        "title": "Intent — Review Requirements",
+        "prompt": "Create the requirement-review state of Stage 2 of 6, Intent. Title it Confirm what the feature must prove and use Requirements to verify as the primary label with Intent Contract as supporting terminology. Show four explicit requirements and one inferred requirement about active sessions. The inferred item is first, labeled Review needed, and exposes Accept, Edit, Optional, and Remove. The four explicit items show verification-method summaries and accepted status. Display 1 decision needed and keep the Confirm 4 requirements CTA disabled until the inferred item is resolved; include a clear nearby reason. Show how the item will disappear after Remove without adding a second screen. Do not show test commands, generated test code, or execution controls."
+      },
+      {
+        "title": "Plan — Authorize Verification",
+        "prompt": "Create Stage 3 of 6, Plan, with Project and Intent complete. Title it Understand and authorize the verification. Lead with a plain-language summary: 4 requirements, 14 existing tests, 4 acceptance tests to generate, isolated sandbox, repository unchanged. Show warnings separately from blockers; use a no-blockers state with one non-blocking warning about generated test data. For each requirement, provide a collapsed row with relevant files, existing evidence, missing evidence, generated test, exact command, fixture data, and security notes. Include approved sandbox permissions and a compact command list. Use exactly one dominant CTA, Run verification in sandbox. Edit plan and Save and exit are secondary."
+      },
+      {
+        "title": "Verify — Live Verification",
+        "prompt": "Create the running state of Stage 4 of 6, Verify. This is a resumable background-job workspace, not an agent chat. Show an authoritative phase timeline: prepare environment complete, inspect code complete, run existing tests complete at 14 of 14, generate acceptance tests current, verify requirements queued. Show overall phase progress, elapsed time, partial requirement results only when settled, and the message You can leave; verification will continue. Put generated tests and agent activity in optional drawers. Use one dominant safe action, Leave and notify me; Cancel verification is a quiet secondary action. Include explicit connecting, reconnecting, replaying missed events, and system-error banner patterns that preserve the current phase and never imply a requirement failure."
+      }
+    ],
+    "resolve_and_report": [
+      {
+        "title": "Resolve — Failed Requirement Evidence",
+        "prompt": "Create Stage 5 of 6, Resolve, after the approved partial-failure Results anchor. Title it Understand why this requirement is unmet. Focus on Each reset link may be used only once. Lead with Expected behavior and Actual behavior, then four reproduction steps. Explain that signature and expiration are checked but consumed-token state is not stored. Provide evidence tabs for Why this result, Reproduction, Generated test, Relevant code, and Logs, with deterministic runtime evidence visually distinct from model explanation. Show relevant file and line references plus the generated failing test. Use exactly one dominant CTA, Generate sandbox fix. Mark out of scope, Rerun check, and Continue to partial report are secondary."
+      },
+      {
+        "title": "Resolve — Review Fix Proposal",
+        "prompt": "Create the fix-proposal state of Stage 5 of 6, Resolve. Show the recommended mode Patch and reverify and allow the other modes Patch only, Explain first, and Verified pull request as secondary choices. Group the two related unmet requirements and explain why one persistence repair can address both. Show the proposed steps: add token identifier, persist reset-token state, mark consumed, reject consumed tokens, invalidate earlier tokens. List affected files and state that no connected repository write will occur. Use exactly one dominant CTA, Apply in sandbox. Change fix scope and Continue to partial report are secondary. Make the explicit approval boundary unmistakable."
+      },
+      {
+        "title": "Resolve — Patch Review",
+        "prompt": "Create the patch-review state of Stage 5 of 6, Resolve, after sandbox application. Lead with Patch created in sandbox — repository unchanged. Show affected files, a readable side-by-side diff with unified fallback, plus and minus markers, and plain-language explanations for the database model, token creation, validation, and old-token invalidation changes. Show patch hash and base commit in the Verification Brief. Use exactly one dominant CTA, Reverify patch. Download patch and Discard sandbox patch are secondary. Include compact applying, patch-conflict, and sandbox-error treatments that explain what was preserved and the recovery action."
+      },
+      {
+        "title": "Resolve — Reverification Complete",
+        "prompt": "Create the successful reverification outcome of Stage 5 of 6, Resolve. Lead with 4 of 4 requirements verified and 100% intent coverage. Show a clear before-and-after comparison from 50% to 100%, existing tests 14 of 14, generated tests 4 of 4, and regression checks passed. Show each requirement with before-fix and after-fix outcome and concise evidence. Mark Resolve complete and Report next. Use exactly one dominant CTA, View verified report. Keep View final diff and Rerun verification secondary. Include reusable inline treatments for continued unmet requirements, inconclusive evidence, regression detected, and system error without changing those into verified outcomes."
+      },
+      {
+        "title": "Report — Immutable Verification Report",
+        "prompt": "Create Stage 6 of 6, Report, for a fully verified run. Lead with Verified report and 100% intent coverage. Include five structured sections: Original intent, confirmed Requirements to verify, before-and-after results table, evidence per requirement, and final patch. Show exact provenance: repository, branch, base and verified commit, contract version, generated-test hash, runner image and runtime, commands, model and prompt versions, report version, and timestamp. Use exactly one dominant CTA, Create verified pull request. Download PDF, Download signed JSON, Copy patch, Approve, Reject, and Rerun are secondary. Include a clear reusable partial-report banner state that replaces Verified report, lists uncovered requirements, and disables verified PR publishing."
+      },
+      {
+        "title": "Report — Publish Verified Pull Request",
+        "prompt": "Create the verified pull-request confirmation state within Stage 6 of 6, Report. Show the exact source repository, base branch, current base SHA check, proposed branch specproof/verify-password-reset, PR title, verification summary, before-and-after coverage, attached report, and GitHub App permissions that will be used. Explain that SpecProof never pushes directly to the source branch. Use exactly one dominant CTA, Create verified pull request. Cancel is secondary. Also define progress, success with Open pull request, revoked-authorization failure, duplicate publication, and base-branch drift states; drift must require reapplication and reverification rather than allowing a verified label."
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+.next
+apps/web/next-env.d.ts
+cdk.out
+coverage
+dist
+node_modules
+pnpm-lock.yaml
+.superdesign/drafts
+.superdesign/init
+infra/.cdk-build

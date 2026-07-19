@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: specproof
+      POSTGRES_PASSWORD: specproof
+      POSTGRES_USER: specproof
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U specproof -d specproof']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    ports:
+      - '5432:5432'
+    volumes:
+      - specproof-postgres:/var/lib/postgresql/data
+
+volumes:
+  specproof-postgres:

@@ -1,0 +1,1280 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  active
+  suspended
+  deletion_pending
+  deleted
+}
+
+enum SourceKind {
+  github
+  zip
+  demo
+}
+
+enum SourceConnectionStatus {
+  active
+  revoked
+  error
+  archived
+}
+
+enum ContractStatus {
+  draft
+  confirmed
+  superseded
+}
+
+enum RequirementOrigin {
+  explicit
+  inferred
+  user_added
+}
+
+enum RequirementDisposition {
+  pending_review
+  in_scope
+  optional
+  removed
+  out_of_scope
+}
+
+enum PlanStatus {
+  draft
+  blocked
+  approved
+  superseded
+}
+
+enum PlanIssueSeverity {
+  warning
+  blocker
+}
+
+enum PlanIssueStatus {
+  open
+  accepted
+  resolved_in_version
+  waived
+}
+
+enum GeneratedTestSetStatus {
+  proposed
+  approved
+  rejected
+  superseded
+}
+
+enum GeneratedTestStatus {
+  proposed
+  approved
+  rejected
+}
+
+enum TestFramework {
+  pytest
+  jest
+  vitest
+  node_test
+}
+
+enum VerificationStage {
+  project
+  intent
+  plan
+  verify
+  resolve
+  report
+}
+
+enum WorkflowStatus {
+  draft
+  queued
+  running
+  waiting_for_input
+  succeeded
+  failed
+  cancelled
+  stale
+}
+
+enum ResolveState {
+  pending
+  skipped
+  needs_attention
+  in_progress
+  resolved
+}
+
+enum RunFailureKind {
+  system_error
+  unsupported_repository
+  policy_blocker
+  timeout
+  capacity
+  cancelled
+}
+
+enum RequirementStatus {
+  verified
+  unmet
+  inconclusive
+  not_run
+  out_of_scope
+}
+
+enum EvidenceKind {
+  command
+  test_result
+  reproduction
+  code_reference
+  normalized_log
+  model_explanation
+  user_context
+}
+
+enum EvidenceSource {
+  deterministic_runtime
+  repository
+  model
+  user
+  system
+}
+
+enum FixMode {
+  patch_only
+  patch_and_reverify
+  verified_pr
+  explain_first
+}
+
+enum FixAttemptStatus {
+  proposed
+  waiting_for_approval
+  applying
+  applied
+  reverifying
+  succeeded
+  failed
+  rejected
+  cancelled
+  stale
+}
+
+enum ReportKind {
+  partial
+  verified
+}
+
+enum ReportDecisionKind {
+  approved
+  rejected
+}
+
+enum PublicationKind {
+  github_pull_request
+}
+
+enum PublicationStatus {
+  draft
+  queued
+  checking_drift
+  publishing
+  succeeded
+  authentication_failed
+  drifted
+  duplicate
+  failed
+  cancelled
+  stale
+}
+
+enum ArtifactKind {
+  source_bundle
+  supporting_context
+  generated_test
+  raw_log
+  normalized_log
+  patch
+  diff
+  report_html
+  report_pdf
+  report_json
+  evidence_bundle
+  dependency_bundle
+  project_map
+  other
+}
+
+enum ArtifactSubjectType {
+  source_snapshot
+  intent_contract
+  verification_plan
+  generated_test_set
+  generated_test
+  verification_run
+  run_event
+  finding
+  fix_attempt
+  report
+  publication
+  provenance
+}
+
+enum ProvenanceKind {
+  source_import
+  contract_generation
+  repository_mapping
+  plan_generation
+  dependency_preparation
+  command_execution
+  test_generation
+  evidence_adjudication
+  patch_generation
+  patch_application
+  report_generation
+  publication
+}
+
+enum IdempotencyStatus {
+  in_progress
+  completed
+  failed
+}
+
+enum AuditActorType {
+  user
+  control_plane
+  workflow
+  system
+}
+
+enum AuditOutcome {
+  accepted
+  rejected
+  succeeded
+  failed
+}
+
+model User {
+  id         String     @id @default(cuid())
+  /// Stored lowercase and Unicode-normalized by the authentication boundary.
+  email      String     @unique @db.VarChar(320)
+  name       String?    @db.VarChar(200)
+  imageUrl   String?    @db.Text
+  status     UserStatus @default(active)
+  revision   Int        @default(0)
+  verifiedAt DateTime?  @db.Timestamptz(6)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(6)
+  deletedAt  DateTime?  @db.Timestamptz(6)
+
+  accounts              Account[]
+  sessions              Session[]
+  projects              Project[]
+  sourceConnections     SourceConnection[]
+  reviewedRequirements  Requirement[]       @relation("RequirementReviewedBy")
+  approvedPlans         VerificationPlan[]  @relation("PlanApprovedBy")
+  cancelledRuns         VerificationRun[]   @relation("RunCancelledBy")
+  approvedFixAttempts   FixAttempt[]        @relation("FixApprovedBy")
+  reportDecisions       ReportDecision[]
+  requestedPublications Publication[]       @relation("PublicationRequestedBy")
+  idempotencyRecords    IdempotencyRecord[]
+  auditEvents           AuditEvent[]        @relation("AuditActor")
+
+  @@index([status, createdAt])
+  @@map("users")
+}
+
+model Account {
+  id                     String    @id @default(cuid())
+  userId                 String
+  provider               String    @db.VarChar(64)
+  providerAccountId      String    @db.VarChar(255)
+  type                   String    @db.VarChar(32)
+  accessTokenCiphertext  String?   @db.Text
+  refreshTokenCiphertext String?   @db.Text
+  idTokenCiphertext      String?   @db.Text
+  tokenType              String?   @db.VarChar(64)
+  scope                  String?   @db.Text
+  expiresAt              DateTime? @db.Timestamptz(6)
+  revision               Int       @default(0)
+  createdAt              DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  sessionTokenHash String    @unique @db.VarChar(128)
+  expiresAt        DateTime  @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  lastSeenAt       DateTime  @default(now()) @db.Timestamptz(6)
+  revokedAt        DateTime? @db.Timestamptz(6)
+  revision         Int       @default(0)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id         String    @id @default(cuid())
+  /// Stored using the same normalization policy as User.email.
+  identifier String    @db.VarChar(320)
+  tokenHash  String    @unique @db.VarChar(128)
+  expiresAt  DateTime  @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+  revision   Int       @default(0)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@index([identifier, expiresAt])
+  @@index([expiresAt])
+  @@map("verification_tokens")
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  ownerId     String
+  slug        String    @db.VarChar(120)
+  name        String    @db.VarChar(200)
+  description String?   @db.Text
+  revision    Int       @default(0)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+  archivedAt  DateTime? @db.Timestamptz(6)
+  deletedAt   DateTime? @db.Timestamptz(6)
+
+  owner                     User                       @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  sourceConnections         SourceConnection[]
+  verificationDrafts        VerificationDraft[]
+  snapshots                 SourceSnapshot[]
+  contracts                 IntentContract[]
+  requirements              Requirement[]
+  reviewedRequirements      Requirement[]              @relation("RequirementProjectReviewer")
+  plans                     VerificationPlan[]
+  approvedPlans             VerificationPlan[]         @relation("PlanProjectApprover")
+  planRequirements          PlanRequirement[]
+  generatedTestSets         GeneratedTestSet[]
+  generatedTests            GeneratedTest[]
+  generatedTestRequirements GeneratedTestRequirement[]
+  runs                      VerificationRun[]
+  cancelledRuns             VerificationRun[]          @relation("RunProjectCanceller")
+  runEvents                 RunEvent[]
+  findings                  Finding[]
+  findingEvidence           FindingEvidence[]
+  fixAttempts               FixAttempt[]
+  approvedFixAttempts       FixAttempt[]               @relation("FixProjectApprover")
+  fixAttemptRequirements    FixAttemptRequirement[]
+  reports                   Report[]
+  reportDecisions           ReportDecision[]
+  reviewedReportDecisions   ReportDecision[]           @relation("ReportDecisionProjectReviewer")
+  publications              Publication[]
+  requestedPublications     Publication[]              @relation("PublicationProjectRequester")
+  artifacts                 Artifact[]
+  artifactLinks             ArtifactLink[]
+  provenanceRecords         ProvenanceRecord[]
+  idempotencyRecords        IdempotencyRecord[]
+  actorIdempotencyRecords   IdempotencyRecord[]        @relation("IdempotencyProjectActor")
+  auditEvents               AuditEvent[]
+
+  @@unique([ownerId, slug])
+  @@unique([id, ownerId])
+  @@index([ownerId, updatedAt])
+  @@index([ownerId, archivedAt, deletedAt])
+  @@map("projects")
+}
+
+model SourceConnection {
+  id                   String                 @id @default(cuid())
+  projectId            String
+  ownerId              String
+  kind                 SourceKind
+  status               SourceConnectionStatus @default(active)
+  displayName          String                 @db.VarChar(255)
+  externalLocator      String?                @db.VarChar(512)
+  githubInstallationId String?                @db.VarChar(64)
+  githubOwner          String?                @db.VarChar(255)
+  githubRepository     String?                @db.VarChar(255)
+  defaultBranch        String?                @db.VarChar(255)
+  providerMetadata     Json?
+  revision             Int                    @default(0)
+  createdAt            DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @db.Timestamptz(6)
+  revokedAt            DateTime?              @db.Timestamptz(6)
+  archivedAt           DateTime?              @db.Timestamptz(6)
+
+  project            Project             @relation(fields: [projectId, ownerId], references: [id, ownerId], onDelete: Restrict)
+  owner              User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  snapshots          SourceSnapshot[]
+  publications       Publication[]
+  verificationDrafts VerificationDraft[]
+
+  @@unique([id, projectId])
+  @@unique([projectId, kind, externalLocator])
+  @@index([ownerId, status])
+  @@index([projectId, kind, status])
+  @@index([githubInstallationId])
+  @@map("source_connections")
+}
+
+model VerificationDraft {
+  id                 String            @id @default(cuid())
+  projectId          String
+  sourceConnectionId String?
+  sourceSnapshotId   String?
+  contractId         String?
+  planId             String?
+  currentRunId       String?
+  previousDraftId    String?           @unique
+  version            Int
+  revision           Int               @default(0)
+  autosaveRevision   Int               @default(0)
+  status             WorkflowStatus    @default(draft)
+  currentStage       VerificationStage @default(project)
+  actionableStage    VerificationStage @default(project)
+  resolveState       ResolveState      @default(pending)
+  isCurrent          Boolean           @default(true)
+  autosavedAt        DateTime?         @db.Timestamptz(6)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(6)
+
+  project          Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceConnection SourceConnection?  @relation(fields: [sourceConnectionId, projectId], references: [id, projectId], onDelete: Restrict)
+  sourceSnapshot   SourceSnapshot?    @relation("DraftSnapshot", fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  contract         IntentContract?    @relation("DraftContract", fields: [contractId, projectId], references: [id, projectId], onDelete: Restrict)
+  plan             VerificationPlan?  @relation("DraftPlan", fields: [planId, projectId], references: [id, projectId], onDelete: Restrict)
+  currentRun       VerificationRun?   @relation("DraftRun", fields: [currentRunId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousDraft    VerificationDraft? @relation("DraftVersions", fields: [previousDraftId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextDraft        VerificationDraft? @relation("DraftVersions")
+
+  @@unique([id, projectId])
+  @@unique([projectId, version])
+  @@unique([previousDraftId, projectId])
+  @@index([projectId, isCurrent, updatedAt])
+  @@index([projectId, actionableStage, status])
+  @@map("verification_drafts")
+}
+
+model SourceSnapshot {
+  id                 String     @id @default(cuid())
+  projectId          String
+  sourceConnectionId String?
+  previousSnapshotId String?    @unique
+  bundleArtifactId   String?
+  version            Int
+  kind               SourceKind
+  branch             String?    @db.VarChar(255)
+  commitSha          String?    @db.VarChar(64)
+  contentDigest      String     @db.VarChar(128)
+  detectedStack      Json?
+  importMetadata     Json?
+  importedAt         DateTime   @db.Timestamptz(6)
+  retentionUntil     DateTime?  @db.Timestamptz(6)
+  createdAt          DateTime   @default(now()) @db.Timestamptz(6)
+
+  project            Project             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceConnection   SourceConnection?   @relation(fields: [sourceConnectionId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousSnapshot   SourceSnapshot?     @relation("SnapshotVersions", fields: [previousSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextSnapshot       SourceSnapshot?     @relation("SnapshotVersions")
+  bundleArtifact     Artifact?           @relation("SnapshotBundleArtifact", fields: [bundleArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  verificationDrafts VerificationDraft[] @relation("DraftSnapshot")
+  contracts          IntentContract[]
+  plans              VerificationPlan[]
+  generatedTestSets  GeneratedTestSet[]
+  runs               VerificationRun[]
+  baseForFixAttempts FixAttempt[]        @relation("FixBaseSnapshot")
+  reports            Report[]
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([previousSnapshotId, projectId])
+  @@index([projectId, createdAt])
+  @@index([sourceConnectionId, commitSha])
+  @@index([contentDigest])
+  @@map("source_snapshots")
+}
+
+model IntentContract {
+  id                    String         @id @default(cuid())
+  projectId             String
+  sourceSnapshotId      String
+  previousContractId    String?        @unique
+  contextArtifactId     String?
+  version               Int
+  status                ContractStatus
+  sourceIntent          String         @db.Text
+  supportingContextNote String?        @db.Text
+  contentHash           String         @db.VarChar(128)
+  modelName             String?        @db.VarChar(128)
+  modelVersion          String?        @db.VarChar(128)
+  promptName            String?        @db.VarChar(128)
+  promptVersion         String?        @db.VarChar(128)
+  confirmedAt           DateTime?      @db.Timestamptz(6)
+  createdAt             DateTime       @default(now()) @db.Timestamptz(6)
+
+  project            Project             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceSnapshot     SourceSnapshot      @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousContract   IntentContract?     @relation("ContractVersions", fields: [previousContractId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextContract       IntentContract?     @relation("ContractVersions")
+  contextArtifact    Artifact?           @relation("ContractContextArtifact", fields: [contextArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  verificationDrafts VerificationDraft[] @relation("DraftContract")
+  requirements       Requirement[]
+  plans              VerificationPlan[]
+  generatedTestSets  GeneratedTestSet[]
+  runs               VerificationRun[]
+  reports            Report[]
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([id, projectId, sourceSnapshotId])
+  @@unique([previousContractId, projectId])
+  @@index([projectId, status, createdAt])
+  @@index([sourceSnapshotId, status])
+  @@index([contentHash])
+  @@map("intent_contracts")
+}
+
+model Requirement {
+  id                    String                 @id @default(cuid())
+  projectId             String
+  contractId            String
+  previousRequirementId String?                @unique
+  reviewedById          String?
+  logicalKey            String                 @db.VarChar(100)
+  ordinal               Int
+  origin                RequirementOrigin
+  disposition           RequirementDisposition
+  statement             String                 @db.Text
+  rationale             String?                @db.Text
+  verificationMethod    String?                @db.Text
+  sourceReferences      Json?
+  contentHash           String                 @db.VarChar(128)
+  reviewedAt            DateTime?              @db.Timestamptz(6)
+  createdAt             DateTime               @default(now()) @db.Timestamptz(6)
+
+  project             Project                    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  contract            IntentContract             @relation(fields: [contractId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousRequirement Requirement?               @relation("RequirementVersions", fields: [previousRequirementId, projectId, logicalKey], references: [id, projectId, logicalKey], onDelete: Restrict)
+  nextRequirement     Requirement?               @relation("RequirementVersions")
+  reviewedBy          User?                      @relation("RequirementReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewerProject     Project?                   @relation("RequirementProjectReviewer", fields: [projectId, reviewedById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  planMappings        PlanRequirement[]
+  testMappings        GeneratedTestRequirement[]
+  runEvents           RunEvent[]
+  findings            Finding[]
+  fixMappings         FixAttemptRequirement[]
+
+  @@unique([contractId, logicalKey])
+  @@unique([contractId, ordinal])
+  @@unique([id, projectId])
+  @@unique([id, projectId, contractId])
+  @@unique([id, projectId, logicalKey])
+  @@unique([previousRequirementId, projectId, logicalKey])
+  @@index([contractId, disposition, origin])
+  @@index([previousRequirementId])
+  @@map("requirements")
+}
+
+model VerificationPlan {
+  id               String     @id @default(cuid())
+  projectId        String
+  sourceSnapshotId String
+  contractId       String
+  previousPlanId   String?    @unique
+  approvedById     String?
+  version          Int
+  status           PlanStatus
+  summary          Json
+  sandboxPolicy    Json
+  commandManifest  Json
+  contentHash      String     @db.VarChar(128)
+  modelName        String?    @db.VarChar(128)
+  modelVersion     String?    @db.VarChar(128)
+  promptName       String?    @db.VarChar(128)
+  promptVersion    String?    @db.VarChar(128)
+  approvedAt       DateTime?  @db.Timestamptz(6)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(6)
+
+  project            Project             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceSnapshot     SourceSnapshot      @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  contract           IntentContract      @relation(fields: [contractId, projectId, sourceSnapshotId], references: [id, projectId, sourceSnapshotId], onDelete: Restrict)
+  previousPlan       VerificationPlan?   @relation("PlanVersions", fields: [previousPlanId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextPlan           VerificationPlan?   @relation("PlanVersions")
+  verificationDrafts VerificationDraft[] @relation("DraftPlan")
+  approvedBy         User?               @relation("PlanApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approverProject    Project?            @relation("PlanProjectApprover", fields: [projectId, approvedById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  requirements       PlanRequirement[]
+  issues             PlanIssue[]
+  generatedTestSets  GeneratedTestSet[]
+  runs               VerificationRun[]
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([id, projectId, sourceSnapshotId, contractId])
+  @@unique([previousPlanId, projectId])
+  @@index([projectId, status, createdAt])
+  @@index([contractId, status])
+  @@index([sourceSnapshotId])
+  @@map("verification_plans")
+}
+
+model PlanRequirement {
+  id                    String   @id @default(cuid())
+  projectId             String
+  planId                String
+  requirementId         String
+  ordinal               Int
+  relevantFiles         Json
+  existingEvidence      Json
+  missingEvidence       Json
+  generatedTestProposal Json
+  exactCommands         Json
+  fixtureData           Json
+  securityNotes         Json
+  contentHash           String   @db.VarChar(128)
+  createdAt             DateTime @default(now()) @db.Timestamptz(6)
+
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  plan        VerificationPlan @relation(fields: [planId, projectId], references: [id, projectId], onDelete: Restrict)
+  requirement Requirement      @relation(fields: [requirementId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@unique([planId, requirementId])
+  @@unique([planId, ordinal])
+  @@index([requirementId])
+  @@map("plan_requirements")
+}
+
+model PlanIssue {
+  id                String            @id @default(cuid())
+  planId            String
+  severity          PlanIssueSeverity
+  status            PlanIssueStatus
+  code              String            @db.VarChar(100)
+  message           String            @db.Text
+  preservedWork     String?           @db.Text
+  recommendedAction String?           @db.Text
+  alternatives      Json?
+  correlationId     String?           @db.VarChar(128)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+
+  plan VerificationPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([planId, severity, status])
+  @@index([code])
+  @@map("plan_issues")
+}
+
+model GeneratedTestSet {
+  id                String                 @id @default(cuid())
+  projectId         String
+  sourceSnapshotId  String
+  contractId        String
+  planId            String
+  previousTestSetId String?                @unique
+  version           Int
+  framework         TestFramework
+  status            GeneratedTestSetStatus
+  contentHash       String                 @db.VarChar(128)
+  modelName         String?                @db.VarChar(128)
+  modelVersion      String?                @db.VarChar(128)
+  promptName        String?                @db.VarChar(128)
+  promptVersion     String?                @db.VarChar(128)
+  createdAt         DateTime               @default(now()) @db.Timestamptz(6)
+
+  project         Project           @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceSnapshot  SourceSnapshot    @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  contract        IntentContract    @relation(fields: [contractId, projectId, sourceSnapshotId], references: [id, projectId, sourceSnapshotId], onDelete: Restrict)
+  plan            VerificationPlan  @relation(fields: [planId, projectId, sourceSnapshotId, contractId], references: [id, projectId, sourceSnapshotId, contractId], onDelete: Restrict)
+  previousTestSet GeneratedTestSet? @relation("GeneratedTestSetVersions", fields: [previousTestSetId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextTestSet     GeneratedTestSet? @relation("GeneratedTestSetVersions")
+  tests           GeneratedTest[]
+  runs            VerificationRun[]
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([id, projectId, sourceSnapshotId, contractId, planId])
+  @@unique([previousTestSetId, projectId])
+  @@index([planId, status])
+  @@index([contractId, createdAt])
+  @@index([sourceSnapshotId])
+  @@map("generated_test_sets")
+}
+
+model GeneratedTest {
+  id               String              @id @default(cuid())
+  projectId        String
+  testSetId        String
+  sourceArtifactId String?
+  name             String              @db.VarChar(255)
+  path             String              @db.Text
+  command          String              @db.Text
+  framework        TestFramework
+  status           GeneratedTestStatus
+  contentHash      String              @db.VarChar(128)
+  modelName        String?             @db.VarChar(128)
+  modelVersion     String?             @db.VarChar(128)
+  promptName       String?             @db.VarChar(128)
+  promptVersion    String?             @db.VarChar(128)
+  createdAt        DateTime            @default(now()) @db.Timestamptz(6)
+
+  project        Project                    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  testSet        GeneratedTestSet           @relation(fields: [testSetId, projectId], references: [id, projectId], onDelete: Restrict)
+  sourceArtifact Artifact?                  @relation("GeneratedTestSourceArtifact", fields: [sourceArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  requirements   GeneratedTestRequirement[]
+
+  @@unique([id, projectId])
+  @@unique([testSetId, path])
+  @@index([testSetId, status])
+  @@index([contentHash])
+  @@map("generated_tests")
+}
+
+model GeneratedTestRequirement {
+  projectId       String
+  generatedTestId String
+  requirementId   String
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  generatedTest GeneratedTest @relation(fields: [generatedTestId, projectId], references: [id, projectId], onDelete: Restrict)
+  requirement   Requirement   @relation(fields: [requirementId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@id([generatedTestId, requirementId])
+  @@index([requirementId])
+  @@map("generated_test_requirements")
+}
+
+model VerificationRun {
+  id                       String            @id @default(cuid())
+  projectId                String
+  sourceSnapshotId         String
+  contractId               String
+  planId                   String
+  generatedTestSetId       String?
+  previousRunId            String?           @unique
+  reverificationOfRunId    String?
+  originFixAttemptId       String?
+  reverificationAttempt    Int?
+  cancelledById            String?
+  version                  Int
+  stage                    VerificationStage
+  status                   WorkflowStatus
+  revision                 Int               @default(0)
+  failureKind              RunFailureKind?
+  failureCode              String?           @db.VarChar(128)
+  safeFailureMessage       String?           @db.Text
+  orchestratorExecutionArn String?           @unique @db.VarChar(2048)
+  runnerImageDigest        String?           @db.VarChar(255)
+  coverageNumerator        Int?
+  coverageDenominator      Int?
+  coverageBasisHash        String?           @db.VarChar(128)
+  existingTestsPassed      Int?
+  existingTestsTotal       Int?
+  generatedTestsPassed     Int?
+  generatedTestsTotal      Int?
+  regressionChecksPassed   Boolean?
+  queuedAt                 DateTime?         @db.Timestamptz(6)
+  startedAt                DateTime?         @db.Timestamptz(6)
+  completedAt              DateTime?         @db.Timestamptz(6)
+  cancelledAt              DateTime?         @db.Timestamptz(6)
+  createdAt                DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt                DateTime          @updatedAt @db.Timestamptz(6)
+
+  project             Project             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceSnapshot      SourceSnapshot      @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  contract            IntentContract      @relation(fields: [contractId, projectId, sourceSnapshotId], references: [id, projectId, sourceSnapshotId], onDelete: Restrict)
+  plan                VerificationPlan    @relation(fields: [planId, projectId, sourceSnapshotId, contractId], references: [id, projectId, sourceSnapshotId, contractId], onDelete: Restrict)
+  generatedTestSet    GeneratedTestSet?   @relation(fields: [generatedTestSetId, projectId, sourceSnapshotId, contractId, planId], references: [id, projectId, sourceSnapshotId, contractId, planId], onDelete: Restrict)
+  previousRun         VerificationRun?    @relation("RunVersions", fields: [previousRunId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextRun             VerificationRun?    @relation("RunVersions")
+  reverificationOfRun VerificationRun?    @relation("RunReverification", fields: [reverificationOfRunId, projectId], references: [id, projectId], onDelete: Restrict)
+  reverificationRuns  VerificationRun[]   @relation("RunReverification")
+  originFixAttempt    FixAttempt?         @relation("FixReverification", fields: [originFixAttemptId, projectId], references: [id, projectId], onDelete: Restrict)
+  cancelledBy         User?               @relation("RunCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  cancellerProject    Project?            @relation("RunProjectCanceller", fields: [projectId, cancelledById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  events              RunEvent[]
+  findings            Finding[]
+  fixAttempts         FixAttempt[]
+  reports             Report[]
+  publications        Publication[]       @relation("PublicationRun")
+  driftPublications   Publication[]       @relation("PublicationDriftRun")
+  provenanceRecords   ProvenanceRecord[]
+  verificationDrafts  VerificationDraft[] @relation("DraftRun")
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([id, projectId, contractId])
+  @@unique([id, projectId, sourceSnapshotId, contractId])
+  @@unique([originFixAttemptId, reverificationAttempt])
+  @@unique([previousRunId, projectId])
+  @@index([projectId, status, stage, createdAt])
+  @@index([sourceSnapshotId, createdAt])
+  @@index([contractId, createdAt])
+  @@index([reverificationOfRunId])
+  @@map("verification_runs")
+}
+
+model RunEvent {
+  id            BigInt            @id @default(autoincrement())
+  projectId     String
+  runId         String
+  requirementId String?
+  artifactId    String?
+  sequence      BigInt
+  stage         VerificationStage
+  phase         String            @db.VarChar(128)
+  status        WorkflowStatus
+  safeMessage   String?           @db.Text
+  createdAt     DateTime          @default(now()) @db.Timestamptz(6)
+
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  run         VerificationRun @relation(fields: [runId, projectId], references: [id, projectId], onDelete: Restrict)
+  requirement Requirement?    @relation(fields: [requirementId, projectId], references: [id, projectId], onDelete: Restrict)
+  artifact    Artifact?       @relation(fields: [artifactId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@unique([runId, sequence])
+  @@index([runId, createdAt])
+  @@index([requirementId, createdAt])
+  @@map("run_events")
+}
+
+model Finding {
+  id                     String            @id @default(cuid())
+  projectId              String
+  runId                  String
+  contractId             String
+  requirementId          String
+  status                 RequirementStatus
+  summary                String            @db.Text
+  expectedBehavior       String?           @db.Text
+  actualBehavior         String?           @db.Text
+  isCoverageEligible     Boolean
+  evidenceHash           String            @db.VarChar(128)
+  evaluatorModelName     String?           @db.VarChar(128)
+  evaluatorModelVersion  String?           @db.VarChar(128)
+  evaluatorPromptVersion String?           @db.VarChar(128)
+  createdAt              DateTime          @default(now()) @db.Timestamptz(6)
+
+  project           Project                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  run               VerificationRun         @relation(fields: [runId, projectId, contractId], references: [id, projectId, contractId], onDelete: Restrict)
+  requirement       Requirement             @relation(fields: [requirementId, projectId, contractId], references: [id, projectId, contractId], onDelete: Restrict)
+  evidence          FindingEvidence[]
+  fixMappings       FixAttemptRequirement[]
+  provenanceRecords ProvenanceRecord[]
+
+  @@unique([runId, requirementId])
+  @@unique([id, projectId])
+  @@unique([id, projectId, contractId])
+  @@index([runId, status])
+  @@index([requirementId, createdAt])
+  @@map("findings")
+}
+
+model FindingEvidence {
+  id            String         @id @default(cuid())
+  projectId     String
+  findingId     String
+  artifactId    String?
+  kind          EvidenceKind
+  source        EvidenceSource
+  label         String         @db.VarChar(255)
+  deterministic Boolean
+  filePath      String?        @db.Text
+  lineStart     Int?
+  lineEnd       Int?
+  command       String?        @db.Text
+  exitCode      Int?
+  safeExcerpt   String?        @db.Text
+  contentHash   String?        @db.VarChar(128)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  finding  Finding   @relation(fields: [findingId, projectId], references: [id, projectId], onDelete: Restrict)
+  artifact Artifact? @relation(fields: [artifactId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@index([findingId, kind])
+  @@index([artifactId])
+  @@map("finding_evidence")
+}
+
+model FixAttempt {
+  id                    String           @id @default(cuid())
+  projectId             String
+  runId                 String
+  baseSnapshotId        String
+  previousFixAttemptId  String?          @unique
+  approvedById          String?
+  patchArtifactId       String?
+  diffArtifactId        String?
+  version               Int
+  mode                  FixMode
+  status                FixAttemptStatus
+  revision              Int              @default(0)
+  proposal              Json
+  affectedFiles         Json
+  patchHash             String?          @db.VarChar(128)
+  baseCommitSha         String?          @db.VarChar(64)
+  sandboxSnapshotDigest String?          @db.VarChar(128)
+  modelName             String?          @db.VarChar(128)
+  modelVersion          String?          @db.VarChar(128)
+  promptName            String?          @db.VarChar(128)
+  promptVersion         String?          @db.VarChar(128)
+  safeFailureMessage    String?          @db.Text
+  approvedAt            DateTime?        @db.Timestamptz(6)
+  appliedAt             DateTime?        @db.Timestamptz(6)
+  completedAt           DateTime?        @db.Timestamptz(6)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(6)
+
+  project            Project                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  run                VerificationRun         @relation(fields: [runId, projectId], references: [id, projectId], onDelete: Restrict)
+  baseSnapshot       SourceSnapshot          @relation("FixBaseSnapshot", fields: [baseSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousFixAttempt FixAttempt?             @relation("FixAttemptVersions", fields: [previousFixAttemptId, runId], references: [id, runId], onDelete: Restrict)
+  nextFixAttempt     FixAttempt?             @relation("FixAttemptVersions")
+  approvedBy         User?                   @relation("FixApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approverProject    Project?                @relation("FixProjectApprover", fields: [projectId, approvedById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  patchArtifact      Artifact?               @relation("FixPatchArtifact", fields: [patchArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  diffArtifact       Artifact?               @relation("FixDiffArtifact", fields: [diffArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  requirements       FixAttemptRequirement[]
+  reverificationRuns VerificationRun[]       @relation("FixReverification")
+  reports            Report[]
+  provenanceRecords  ProvenanceRecord[]
+
+  @@unique([runId, version])
+  @@unique([id, projectId])
+  @@unique([id, runId])
+  @@unique([previousFixAttemptId, runId])
+  @@index([projectId, status, createdAt])
+  @@index([baseSnapshotId])
+  @@index([patchHash])
+  @@map("fix_attempts")
+}
+
+model FixAttemptRequirement {
+  projectId     String
+  fixAttemptId  String
+  requirementId String
+  findingId     String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  fixAttempt  FixAttempt  @relation(fields: [fixAttemptId, projectId], references: [id, projectId], onDelete: Restrict)
+  requirement Requirement @relation(fields: [requirementId, projectId], references: [id, projectId], onDelete: Restrict)
+  finding     Finding?    @relation(fields: [findingId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@id([fixAttemptId, requirementId])
+  @@index([requirementId])
+  @@index([findingId])
+  @@map("fix_attempt_requirements")
+}
+
+model Report {
+  id                     String     @id @default(cuid())
+  projectId              String
+  runId                  String
+  sourceSnapshotId       String
+  contractId             String
+  fixAttemptId           String?
+  previousReportId       String?    @unique
+  htmlArtifactId         String
+  pdfArtifactId          String
+  jsonArtifactId         String
+  version                Int
+  kind                   ReportKind
+  coverageNumerator      Int
+  coverageDenominator    Int
+  coverageBasisHash      String     @db.VarChar(128)
+  regressionChecksPassed Boolean
+  contentHash            String     @db.VarChar(128)
+  signatureKeyId         String     @db.VarChar(255)
+  signature              String     @db.Text
+  modelName              String?    @db.VarChar(128)
+  modelVersion           String?    @db.VarChar(128)
+  promptName             String?    @db.VarChar(128)
+  promptVersion          String?    @db.VarChar(128)
+  createdAt              DateTime   @default(now()) @db.Timestamptz(6)
+
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  run               VerificationRun    @relation(fields: [runId, projectId, sourceSnapshotId, contractId], references: [id, projectId, sourceSnapshotId, contractId], onDelete: Restrict)
+  sourceSnapshot    SourceSnapshot     @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  contract          IntentContract     @relation(fields: [contractId, projectId, sourceSnapshotId], references: [id, projectId, sourceSnapshotId], onDelete: Restrict)
+  fixAttempt        FixAttempt?        @relation(fields: [fixAttemptId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousReport    Report?            @relation("ReportVersions", fields: [previousReportId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextReport        Report?            @relation("ReportVersions")
+  htmlArtifact      Artifact           @relation("ReportHtmlArtifact", fields: [htmlArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  pdfArtifact       Artifact           @relation("ReportPdfArtifact", fields: [pdfArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  jsonArtifact      Artifact           @relation("ReportJsonArtifact", fields: [jsonArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+  decisions         ReportDecision[]
+  publications      Publication[]
+  provenanceRecords ProvenanceRecord[]
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([id, projectId, runId])
+  @@unique([previousReportId, projectId])
+  @@index([projectId, kind, createdAt])
+  @@index([runId, createdAt])
+  @@index([contentHash])
+  @@map("reports")
+}
+
+model ReportDecision {
+  id         String             @id @default(cuid())
+  projectId  String
+  reportId   String
+  reviewerId String
+  decision   ReportDecisionKind
+  reason     String?            @db.Text
+  createdAt  DateTime           @default(now()) @db.Timestamptz(6)
+
+  project         Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  report          Report  @relation(fields: [reportId, projectId], references: [id, projectId], onDelete: Restrict)
+  reviewer        User    @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewerProject Project @relation("ReportDecisionProjectReviewer", fields: [projectId, reviewerId], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([reportId, createdAt])
+  @@index([reviewerId, createdAt])
+  @@map("report_decisions")
+}
+
+model Publication {
+  id                      String            @id @default(cuid())
+  projectId               String
+  reportId                String
+  runId                   String
+  sourceConnectionId      String
+  previousPublicationId   String?           @unique
+  driftReverifiedRunId    String?
+  requestedById           String
+  version                 Int
+  kind                    PublicationKind
+  status                  PublicationStatus
+  revision                Int               @default(0)
+  baseBranch              String            @db.VarChar(255)
+  expectedBaseSha         String            @db.VarChar(64)
+  checkedBaseSha          String?           @db.VarChar(64)
+  verifiedCommitSha       String            @db.VarChar(64)
+  proposedBranch          String            @db.VarChar(255)
+  title                   String            @db.VarChar(500)
+  bodyHash                String            @db.VarChar(128)
+  remoteBranch            String?           @db.VarChar(255)
+  remotePullRequestId     String?           @db.VarChar(128)
+  remotePullRequestNumber Int?
+  remoteUrl               String?           @db.Text
+  driftDetectedAt         DateTime?         @db.Timestamptz(6)
+  failureCode             String?           @db.VarChar(128)
+  safeFailureMessage      String?           @db.Text
+  startedAt               DateTime?         @db.Timestamptz(6)
+  completedAt             DateTime?         @db.Timestamptz(6)
+  createdAt               DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime          @updatedAt @db.Timestamptz(6)
+
+  project             Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  report              Report             @relation(fields: [reportId, projectId, runId], references: [id, projectId, runId], onDelete: Restrict)
+  run                 VerificationRun    @relation("PublicationRun", fields: [runId, projectId], references: [id, projectId], onDelete: Restrict)
+  driftReverifiedRun  VerificationRun?   @relation("PublicationDriftRun", fields: [driftReverifiedRunId, projectId], references: [id, projectId], onDelete: Restrict)
+  sourceConnection    SourceConnection   @relation(fields: [sourceConnectionId, projectId], references: [id, projectId], onDelete: Restrict)
+  previousPublication Publication?       @relation("PublicationVersions", fields: [previousPublicationId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextPublication     Publication?       @relation("PublicationVersions")
+  requestedBy         User               @relation("PublicationRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  requesterProject    Project            @relation("PublicationProjectRequester", fields: [projectId, requestedById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  provenanceRecords   ProvenanceRecord[]
+
+  @@unique([projectId, version])
+  @@unique([id, projectId])
+  @@unique([previousPublicationId, projectId])
+  @@unique([sourceConnectionId, remotePullRequestId])
+  @@index([projectId, status, createdAt])
+  @@index([reportId, createdAt])
+  @@index([sourceConnectionId, remotePullRequestNumber])
+  @@map("publications")
+}
+
+model Artifact {
+  id               String       @id @default(cuid())
+  projectId        String
+  kind             ArtifactKind
+  storageProvider  String       @default("s3") @db.VarChar(32)
+  storageBucket    String       @db.VarChar(255)
+  storageRegion    String       @db.VarChar(64)
+  storageKey       String       @unique @db.Text
+  contentType      String       @db.VarChar(255)
+  contentHash      String       @db.VarChar(128)
+  byteSize         BigInt
+  revision         Int          @default(0)
+  encryptionKeyRef String?      @db.VarChar(512)
+  retentionUntil   DateTime?    @db.Timestamptz(6)
+  expiresAt        DateTime?    @db.Timestamptz(6)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(6)
+  deletedAt        DateTime?    @db.Timestamptz(6)
+
+  project              Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  snapshotBundles      SourceSnapshot[]   @relation("SnapshotBundleArtifact")
+  contractContexts     IntentContract[]   @relation("ContractContextArtifact")
+  generatedTestSources GeneratedTest[]    @relation("GeneratedTestSourceArtifact")
+  runEvents            RunEvent[]
+  findingEvidence      FindingEvidence[]
+  fixPatches           FixAttempt[]       @relation("FixPatchArtifact")
+  fixDiffs             FixAttempt[]       @relation("FixDiffArtifact")
+  reportHtmlFiles      Report[]           @relation("ReportHtmlArtifact")
+  reportPdfFiles       Report[]           @relation("ReportPdfArtifact")
+  reportJsonFiles      Report[]           @relation("ReportJsonArtifact")
+  normalizedLogs       ProvenanceRecord[] @relation("ProvenanceLogArtifact")
+  links                ArtifactLink[]
+
+  @@unique([id, projectId])
+  @@index([projectId, kind, createdAt])
+  @@index([contentHash])
+  @@index([retentionUntil])
+  @@index([expiresAt])
+  @@map("artifacts")
+}
+
+model ArtifactLink {
+  id          String              @id @default(cuid())
+  projectId   String
+  artifactId  String
+  subjectType ArtifactSubjectType
+  subjectId   String
+  purpose     String              @db.VarChar(100)
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  artifact Artifact @relation(fields: [artifactId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@unique([artifactId, subjectType, subjectId, purpose])
+  @@index([projectId, subjectType, subjectId])
+  @@index([artifactId])
+  @@map("artifact_links")
+}
+
+model ProvenanceRecord {
+  id                      String             @id @default(cuid())
+  projectId               String
+  runId                   String?
+  findingId               String?
+  fixAttemptId            String?
+  reportId                String?
+  publicationId           String?
+  normalizedLogArtifactId String?
+  kind                    ProvenanceKind
+  stage                   VerificationStage?
+  phase                   String?            @db.VarChar(128)
+  command                 String?            @db.Text
+  exitCode                Int?
+  sourceHash              String?            @db.VarChar(128)
+  testHash                String?            @db.VarChar(128)
+  patchHash               String?            @db.VarChar(128)
+  inputDigest             String?            @db.VarChar(128)
+  outputDigest            String?            @db.VarChar(128)
+  runnerImageDigest       String?            @db.VarChar(255)
+  toolName                String?            @db.VarChar(128)
+  toolVersion             String?            @db.VarChar(128)
+  modelName               String?            @db.VarChar(128)
+  modelVersion            String?            @db.VarChar(128)
+  promptName              String?            @db.VarChar(128)
+  promptVersion           String?            @db.VarChar(128)
+  beforeCommitSha         String?            @db.VarChar(64)
+  afterCommitSha          String?            @db.VarChar(64)
+  safeMetadata            Json?
+  occurredAt              DateTime           @db.Timestamptz(6)
+  createdAt               DateTime           @default(now()) @db.Timestamptz(6)
+
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  run           VerificationRun? @relation(fields: [runId, projectId], references: [id, projectId], onDelete: Restrict)
+  finding       Finding?         @relation(fields: [findingId, projectId], references: [id, projectId], onDelete: Restrict)
+  fixAttempt    FixAttempt?      @relation(fields: [fixAttemptId, projectId], references: [id, projectId], onDelete: Restrict)
+  report        Report?          @relation(fields: [reportId, projectId], references: [id, projectId], onDelete: Restrict)
+  publication   Publication?     @relation(fields: [publicationId, projectId], references: [id, projectId], onDelete: Restrict)
+  normalizedLog Artifact?        @relation("ProvenanceLogArtifact", fields: [normalizedLogArtifactId, projectId], references: [id, projectId], onDelete: Restrict)
+
+  @@index([projectId, occurredAt])
+  @@index([runId, occurredAt])
+  @@index([findingId])
+  @@index([fixAttemptId])
+  @@index([reportId])
+  @@index([publicationId])
+  @@index([kind, occurredAt])
+  @@map("provenance_records")
+}
+
+model IdempotencyRecord {
+  id                   String            @id @default(cuid())
+  userId               String
+  projectId            String?
+  scope                String            @db.VarChar(255)
+  key                  String            @db.VarChar(255)
+  requestHash          String            @db.VarChar(128)
+  status               IdempotencyStatus @default(in_progress)
+  revision             Int               @default(0)
+  responseStatus       Int?
+  responseBody         Json?
+  responseResourceType String?           @db.VarChar(100)
+  responseResourceId   String?           @db.VarChar(255)
+  lockedAt             DateTime          @default(now()) @db.Timestamptz(6)
+  expiresAt            DateTime          @db.Timestamptz(6)
+  completedAt          DateTime?         @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(6)
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  actorProject Project?     @relation("IdempotencyProjectActor", fields: [projectId, userId], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  auditEvents  AuditEvent[]
+
+  @@unique([userId, scope, key])
+  @@index([expiresAt])
+  @@index([projectId, scope, createdAt])
+  @@index([status, lockedAt])
+  @@map("idempotency_records")
+}
+
+model AuditEvent {
+  id                  BigInt         @id @default(autoincrement())
+  projectId           String?
+  actorUserId         String?
+  idempotencyRecordId String?
+  actorType           AuditActorType
+  action              String         @db.VarChar(255)
+  entityType          String         @db.VarChar(100)
+  entityId            String         @db.VarChar(255)
+  outcome             AuditOutcome
+  correlationId       String?        @db.VarChar(128)
+  requestId           String?        @db.VarChar(128)
+  ipHash              String?        @db.VarChar(128)
+  userAgentHash       String?        @db.VarChar(128)
+  beforeHash          String?        @db.VarChar(128)
+  afterHash           String?        @db.VarChar(128)
+  safeMetadata        Json?
+  occurredAt          DateTime       @default(now()) @db.Timestamptz(6)
+
+  project           Project?           @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  actorUser         User?              @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  idempotencyRecord IdempotencyRecord? @relation(fields: [idempotencyRecordId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, occurredAt])
+  @@index([actorUserId, occurredAt])
+  @@index([entityType, entityId, occurredAt])
+  @@index([correlationId])
+  @@map("audit_events")
+}
