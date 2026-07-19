@@ -23,6 +23,7 @@ CREATE TABLE "github_installations" (
     "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMPTZ(6) NOT NULL,
     CONSTRAINT "github_installations_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "github_installations_revision_nonnegative" CHECK ("revision" >= 0),
     CONSTRAINT "github_installations_status_timestamps_check" CHECK (
       ("status" = 'active' AND "suspendedAt" IS NULL AND "deletedAt" IS NULL)
       OR ("status" = 'suspended' AND "suspendedAt" IS NOT NULL AND "deletedAt" IS NULL)
@@ -70,6 +71,7 @@ CREATE TABLE "upload_sessions" (
     "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMPTZ(6) NOT NULL,
     CONSTRAINT "upload_sessions_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "upload_sessions_revision_nonnegative" CHECK ("revision" >= 0),
     CONSTRAINT "upload_sessions_zip_content_type_check" CHECK ("contentType" = 'application/zip'),
     CONSTRAINT "upload_sessions_expected_size_nonnegative" CHECK ("expectedSizeBytes" >= 0),
     CONSTRAINT "upload_sessions_completed_size_nonnegative" CHECK (
@@ -229,6 +231,14 @@ ALTER TABLE "workflow_phase_attempts"
   ADD CONSTRAINT "workflow_phase_attempts_run_project_fkey"
   FOREIGN KEY ("runId", "projectId") REFERENCES "verification_runs"("id", "projectId")
   ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+CREATE TRIGGER "github_installations_revision_guard"
+BEFORE UPDATE ON "github_installations"
+FOR EACH ROW EXECUTE FUNCTION "enforce_revision_increment"();
+
+CREATE TRIGGER "upload_sessions_revision_guard"
+BEFORE UPDATE ON "upload_sessions"
+FOR EACH ROW EXECUTE FUNCTION "enforce_revision_increment"();
 
 CREATE OR REPLACE FUNCTION enforce_upload_session_transition()
 RETURNS TRIGGER

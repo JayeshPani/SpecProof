@@ -187,8 +187,7 @@ describe('live runtime durable state', () => {
     const installation = model('GitHubInstallation');
     const source = model('SourceConnection');
 
-    expect(installation).toContain('externalInstallationId');
-    expect(installation).toContain('@unique');
+    expect(installation).toMatch(/externalInstallationId\s+String\s+@unique\b/);
     expect(installation).toContain('repositorySelection');
     expect(installation).toContain('permissions');
     expect(installation).toContain('revision');
@@ -240,6 +239,12 @@ describe('live runtime durable state', () => {
   });
 
   it('adds database checks for tenant coherence, completion coherence, and nonnegative values', () => {
+    expect(forwardMigrations).toMatch(
+      /CONSTRAINT "github_installations_revision_nonnegative" CHECK \("revision" >= 0\)/,
+    );
+    expect(forwardMigrations).toMatch(
+      /CONSTRAINT "upload_sessions_revision_nonnegative" CHECK \("revision" >= 0\)/,
+    );
     expect(forwardMigrations).toContain('upload_sessions_expected_size_nonnegative');
     expect(forwardMigrations).toContain('upload_sessions_completed_size_nonnegative');
     expect(forwardMigrations).toContain('upload_sessions_completion_coherence');
@@ -247,6 +252,15 @@ describe('live runtime durable state', () => {
     expect(forwardMigrations).toContain('source_connections_github_installation_owner_fkey');
     expect(forwardMigrations).toContain('upload_sessions_project_owner_fkey');
     expect(forwardMigrations).toContain('workflow_phase_attempts_run_project_fkey');
+  });
+
+  it('requires exactly one revision increment for mutable live records', () => {
+    expect(forwardMigrations).toMatch(
+      /CREATE TRIGGER "github_installations_revision_guard"[\s\S]*?BEFORE UPDATE ON "github_installations"[\s\S]*?EXECUTE FUNCTION "enforce_revision_increment"\(\)/,
+    );
+    expect(forwardMigrations).toMatch(
+      /CREATE TRIGGER "upload_sessions_revision_guard"[\s\S]*?BEFORE UPDATE ON "upload_sessions"[\s\S]*?EXECUTE FUNCTION "enforce_revision_increment"\(\)/,
+    );
   });
 
   it('guards webhook and phase terminal states and upload state transitions', () => {

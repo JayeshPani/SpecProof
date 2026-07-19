@@ -125,6 +125,30 @@ describe('live runtime contracts', () => {
     expect(completion.safeParse({ ...completed, sizeBytes: -1 }).success).toBe(false);
   });
 
+  it('validates strict multipart upload parts', async () => {
+    const multipartPart = schema(await contracts(), 'MultipartUploadPartSchema');
+    const part = {
+      partNumber: 1,
+      uploadUrl: 'https://uploads.example.test/part/1',
+      expiresAt: later,
+    };
+
+    expect(multipartPart.safeParse(part).success).toBe(true);
+    expect(multipartPart.safeParse({ ...part, partNumber: 0 }).success).toBe(false);
+    expect(multipartPart.safeParse({ ...part, uploadUrl: 'not-a-url' }).success).toBe(false);
+    expect(multipartPart.safeParse({ ...part, credentials: 'must-not-cross' }).success).toBe(false);
+  });
+
+  it('validates strict completed multipart upload parts', async () => {
+    const completedPart = schema(await contracts(), 'CompletedMultipartUploadPartSchema');
+    const part = { partNumber: 10_000, etag: 'etag-10000' };
+
+    expect(completedPart.safeParse(part).success).toBe(true);
+    expect(completedPart.safeParse({ ...part, partNumber: 10_001 }).success).toBe(false);
+    expect(completedPart.safeParse({ ...part, etag: '   ' }).success).toBe(false);
+    expect(completedPart.safeParse({ ...part, checksum: hash }).success).toBe(false);
+  });
+
   it('returns an immutable source import result', async () => {
     const module = await contracts();
     const sourceImport = schema(module, 'SourceImportResultSchema');
@@ -212,6 +236,8 @@ describe('live runtime contracts', () => {
     };
     expect(signature.safeParse(kms).success).toBe(true);
     expect(signature.safeParse({ ...kms, canonicalJsonDigest: 'short' }).success).toBe(false);
+    expect(signature.safeParse({ ...kms, signature: 'abcde==' }).success).toBe(false);
+    expect(signature.safeParse({ ...kms, signature: 'A' }).success).toBe(false);
 
     const published = {
       repository: 'specproof/example',

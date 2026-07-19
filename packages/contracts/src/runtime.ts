@@ -230,7 +230,13 @@ export const KmsReportSignatureMetadataSchema = z
       'ECDSA_SHA_256',
     ]),
     keyId: z.string().trim().min(1).max(2_048),
-    signature: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Expected a base64 signature'),
+    signature: z
+      .string()
+      .regex(
+        /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/,
+        'Expected a base64 signature',
+      )
+      .min(4, 'Expected a base64 signature'),
     canonicalJsonDigest: Sha256Schema,
     pdfDigest: Sha256Schema,
   })
