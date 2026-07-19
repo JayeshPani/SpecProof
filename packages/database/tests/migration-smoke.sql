@@ -861,6 +861,143 @@ UPDATE "verification_runs"
       "updatedAt" = now()
   WHERE "id" = 'run-3';
 
+-- Live runtime durable state -------------------------------------------------------
+
+INSERT INTO "github_installations" (
+  "id", "ownerId", "externalInstallationId", "accountLogin", "accountType",
+  "repositorySelection", "permissions", "status", "revision", "createdAt", "updatedAt"
+) VALUES (
+  'installation-1', 'smoke-owner', '9001', 'specproof', 'organization',
+  'selected', '{"contents":"write","metadata":"read"}'::jsonb, 'active', 0, now(), now()
+);
+
+INSERT INTO "projects" (
+  "id", "ownerId", "slug", "name", "revision", "createdAt", "updatedAt"
+) VALUES (
+  'smoke-outsider-project', 'smoke-outsider', 'outsider-project', 'Outsider project', 0, now(), now()
+);
+
+DO $test$
+BEGIN
+  BEGIN
+    INSERT INTO "upload_sessions" (
+      "id", "projectId", "ownerId", "fileName", "contentType", "storageBucket",
+      "storageKey", "uploadId", "expectedSizeBytes", "status", "revision",
+      "expiresAt", "createdAt", "updatedAt"
+    ) VALUES (
+      'upload-cross-owner', 'smoke-project', 'smoke-outsider', 'source.zip',
+      'application/zip', 'smoke', 'uploads/cross-owner.zip', 'multipart-cross-owner',
+      1024, 'initiated', 0, now() + interval '1 hour', now(), now()
+    );
+    RAISE EXCEPTION 'upload session accepted a project owned by another user';
+  EXCEPTION WHEN foreign_key_violation THEN
+    NULL;
+  END;
+END
+$test$;
+
+DO $test$
+BEGIN
+  BEGIN
+    INSERT INTO "upload_sessions" (
+      "id", "projectId", "ownerId", "fileName", "contentType", "storageBucket",
+      "storageKey", "uploadId", "expectedSizeBytes", "status", "revision",
+      "expiresAt", "createdAt", "updatedAt"
+    ) VALUES (
+      'upload-invalid-completion', 'smoke-project', 'smoke-owner', 'source.zip',
+      'application/zip', 'smoke', 'uploads/invalid-completion.zip',
+      'multipart-invalid-completion', 1024, 'completed', 0,
+      now() + interval '1 hour', now(), now()
+    );
+    RAISE EXCEPTION 'completed upload accepted missing digest, size, and timestamp';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$test$;
+
+INSERT INTO "upload_sessions" (
+  "id", "projectId", "ownerId", "fileName", "contentType", "storageBucket",
+  "storageKey", "uploadId", "expectedSizeBytes", "status", "revision",
+  "expiresAt", "createdAt", "updatedAt"
+) VALUES (
+  'upload-valid', 'smoke-project', 'smoke-owner', 'source.zip', 'application/zip',
+  'smoke', 'uploads/valid.zip', 'multipart-valid', 1024, 'initiated', 0,
+  now() + interval '1 hour', now(), now()
+);
+
+UPDATE "upload_sessions"
+  SET "status" = 'uploading', "revision" = 1, "updatedAt" = now()
+  WHERE "id" = 'upload-valid';
+UPDATE "upload_sessions"
+  SET "status" = 'completed', "completedDigest" = repeat('a', 64),
+      "completedSizeBytes" = 1024, "completedAt" = now(),
+      "revision" = 2, "updatedAt" = now()
+  WHERE "id" = 'upload-valid';
+
+INSERT INTO "webhook_deliveries" (
+  "id", "githubDeliveryId", "eventName", "payloadHash", "installationId",
+  "status", "receivedAt", "processedAt"
+) VALUES (
+  'delivery-valid', 'delivery-9001', 'installation', repeat('b', 64),
+  'installation-1', 'succeeded', now(), now()
+);
+
+DO $test$
+BEGIN
+  BEGIN
+    INSERT INTO "webhook_deliveries" (
+      "id", "githubDeliveryId", "eventName", "payloadHash", "status", "receivedAt"
+    ) VALUES (
+      'delivery-duplicate', 'delivery-9001', 'installation', repeat('c', 64),
+      'received', now()
+    );
+    RAISE EXCEPTION 'webhook delivery replay protection accepted a duplicate delivery ID';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+END
+$test$;
+
+INSERT INTO "workflow_phase_attempts" (
+  "id", "projectId", "runId", "phase", "attempt", "status", "inputDigest",
+  "outputDigest", "runnerImageDigest", "queuedAt", "startedAt", "completedAt",
+  "createdAt", "updatedAt"
+) VALUES (
+  'phase-valid', 'smoke-project', 'run-1', 'execute-tests', 0, 'succeeded',
+  repeat('d', 64), repeat('e', 64), 'runner@sha256:one', now(), now(), now(), now(), now()
+);
+
+DO $test$
+BEGIN
+  BEGIN
+    INSERT INTO "workflow_phase_attempts" (
+      "id", "projectId", "runId", "phase", "attempt", "status", "inputDigest",
+      "queuedAt", "createdAt", "updatedAt"
+    ) VALUES (
+      'phase-mismatched-run', 'smoke-outsider-project', 'run-1', 'execute-tests', 1,
+      'queued', repeat('f', 64), now(), now(), now()
+    );
+    RAISE EXCEPTION 'phase attempt accepted a run from another project';
+  EXCEPTION WHEN foreign_key_violation THEN
+    NULL;
+  END;
+END
+$test$;
+
+DO $test$
+BEGIN
+  BEGIN
+    UPDATE "workflow_phase_attempts"
+      SET "outputDigest" = repeat('0', 64), "updatedAt" = now()
+      WHERE "id" = 'phase-valid';
+    RAISE EXCEPTION 'terminal phase attempt accepted an evidence mutation';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$test$;
+
 -- Preserve the pre-existing revision and append-only guarantees in the full graph. --
 
 DO $test$

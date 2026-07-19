@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,14 @@ const migration = readFileSync(
   ),
   'utf8',
 );
+const migrationsRoot = resolve(packageRoot, 'prisma/migrations');
+const forwardMigrations = readdirSync(migrationsRoot)
+  .filter(
+    (entry) =>
+      /^\d/.test(entry) && entry > '20260717000100_initial_production_invariants',
+  )
+  .map((entry) => readFileSync(resolve(migrationsRoot, entry, 'migration.sql'), 'utf8'))
+  .join('\n');
 
 function model(name: string): string {
   const match = schema.match(new RegExp(`model ${name} \\{([\\s\\S]*?)\\n\\}`));
@@ -171,5 +179,85 @@ describe('database-enforced evidence invariants', () => {
     expect(migration).toContain('previousContractId');
     expect(migration).toContain('previousPlanId');
     expect(migration).toContain('previousReportId');
+  });
+});
+
+describe('live runtime durable state', () => {
+  it('models GitHub installations and relates source connections without removing the raw ID', () => {
+    const installation = model('GitHubInstallation');
+    const source = model('SourceConnection');
+
+    expect(installation).toContain('externalInstallationId');
+    expect(installation).toContain('@unique');
+    expect(installation).toContain('repositorySelection');
+    expect(installation).toContain('permissions');
+    expect(installation).toContain('revision');
+    expect(installation).toContain('sourceConnections');
+    expect(source).toMatch(/githubInstallationId\s+String\?/);
+    expect(source).toContain('githubInstallationRecordId');
+    expect(source).toContain(
+      '@relation(fields: [githubInstallationRecordId, ownerId], references: [id, ownerId]',
+    );
+  });
+
+  it('models tenant-coherent multipart upload sessions with unique object coordinates', () => {
+    const upload = model('UploadSession');
+
+    expect(upload).toContain(
+      '@relation(fields: [projectId, ownerId], references: [id, ownerId]',
+    );
+    expect(upload).toMatch(/storageKey\s+String\s+@unique/);
+    expect(upload).toMatch(/uploadId\s+String\s+@unique/);
+    expect(upload).toContain('expectedSizeBytes');
+    expect(upload).toContain('completedDigest');
+    expect(upload).toContain('completedSizeBytes');
+    expect(upload).toContain('expiresAt');
+  });
+
+  it('models replay-safe webhook deliveries without raw payloads or signatures', () => {
+    const delivery = model('WebhookDelivery');
+
+    expect(delivery).toMatch(/githubDeliveryId\s+String\s+@unique/);
+    expect(delivery).toContain('payloadHash');
+    expect(delivery).toContain('installationId');
+    expect(delivery).toContain('safeFailureCode');
+    expect(delivery).toContain('safeFailureMessage');
+    expect(delivery).not.toMatch(/rawPayload|payload\s+Json|signature/);
+  });
+
+  it('models project/run-coherent phase attempts and unique attempt numbers', () => {
+    const attempt = model('WorkflowPhaseAttempt');
+
+    expect(attempt).toContain(
+      '@relation(fields: [runId, projectId], references: [id, projectId]',
+    );
+    expect(attempt).toContain('@@unique([runId, phase, attempt])');
+    expect(attempt).toContain('inputArtifacts');
+    expect(attempt).toContain('outputArtifacts');
+    expect(attempt).toContain('inputDigest');
+    expect(attempt).toContain('outputDigest');
+    expect(attempt).toContain('runnerImageDigest');
+  });
+
+  it('adds database checks for tenant coherence, completion coherence, and nonnegative values', () => {
+    expect(forwardMigrations).toContain('upload_sessions_expected_size_nonnegative');
+    expect(forwardMigrations).toContain('upload_sessions_completed_size_nonnegative');
+    expect(forwardMigrations).toContain('upload_sessions_completion_coherence');
+    expect(forwardMigrations).toContain('workflow_phase_attempts_attempt_nonnegative');
+    expect(forwardMigrations).toContain('source_connections_github_installation_owner_fkey');
+    expect(forwardMigrations).toContain('upload_sessions_project_owner_fkey');
+    expect(forwardMigrations).toContain('workflow_phase_attempts_run_project_fkey');
+  });
+
+  it('guards webhook and phase terminal states and upload state transitions', () => {
+    expect(forwardMigrations).toContain('webhook_deliveries_terminal_state_check');
+    expect(forwardMigrations).toContain('workflow_phase_attempts_terminal_state_check');
+    expect(forwardMigrations).toContain('protect_webhook_delivery');
+    expect(forwardMigrations).toContain('protect_terminal_phase_attempt');
+    expect(forwardMigrations).toContain('enforce_upload_session_transition');
+    expect(forwardMigrations).toContain('protect_completed_upload_content');
+    expect(forwardMigrations).toContain('CREATE TRIGGER "webhook_deliveries_protected"');
+    expect(forwardMigrations).toContain('CREATE TRIGGER "workflow_phase_attempts_protected"');
+    expect(forwardMigrations).toContain('CREATE TRIGGER "upload_sessions_transition_guard"');
   });
 });

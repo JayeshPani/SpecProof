@@ -27,6 +27,46 @@ enum SourceConnectionStatus {
   archived
 }
 
+enum GitHubAccountType {
+  user
+  organization
+}
+
+enum GitHubRepositorySelection {
+  all
+  selected
+}
+
+enum GitHubInstallationStatus {
+  active
+  suspended
+  deleted
+}
+
+enum UploadSessionStatus {
+  initiated
+  uploading
+  completed
+  expired
+  aborted
+}
+
+enum WebhookDeliveryStatus {
+  received
+  processing
+  succeeded
+  failed
+  ignored
+}
+
+enum WorkflowPhaseAttemptStatus {
+  queued
+  running
+  succeeded
+  failed
+  cancelled
+}
+
 enum ContractStatus {
   draft
   confirmed
@@ -281,14 +321,16 @@ model User {
   sessions              Session[]
   projects              Project[]
   sourceConnections     SourceConnection[]
-  reviewedRequirements  Requirement[]       @relation("RequirementReviewedBy")
-  approvedPlans         VerificationPlan[]  @relation("PlanApprovedBy")
-  cancelledRuns         VerificationRun[]   @relation("RunCancelledBy")
-  approvedFixAttempts   FixAttempt[]        @relation("FixApprovedBy")
+  githubInstallations   GitHubInstallation[]
+  uploadSessions        UploadSession[]
+  reviewedRequirements  Requirement[]        @relation("RequirementReviewedBy")
+  approvedPlans         VerificationPlan[]   @relation("PlanApprovedBy")
+  cancelledRuns         VerificationRun[]    @relation("RunCancelledBy")
+  approvedFixAttempts   FixAttempt[]         @relation("FixApprovedBy")
   reportDecisions       ReportDecision[]
-  requestedPublications Publication[]       @relation("PublicationRequestedBy")
+  requestedPublications Publication[]        @relation("PublicationRequestedBy")
   idempotencyRecords    IdempotencyRecord[]
-  auditEvents           AuditEvent[]        @relation("AuditActor")
+  auditEvents           AuditEvent[]         @relation("AuditActor")
 
   @@index([status, createdAt])
   @@map("users")
@@ -365,6 +407,8 @@ model Project {
 
   owner                     User                       @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   sourceConnections         SourceConnection[]
+  uploadSessions            UploadSession[]
+  workflowPhaseAttempts     WorkflowPhaseAttempt[]
   verificationDrafts        VerificationDraft[]
   snapshots                 SourceSnapshot[]
   contracts                 IntentContract[]
@@ -404,36 +448,111 @@ model Project {
 }
 
 model SourceConnection {
-  id                   String                 @id @default(cuid())
-  projectId            String
-  ownerId              String
-  kind                 SourceKind
-  status               SourceConnectionStatus @default(active)
-  displayName          String                 @db.VarChar(255)
-  externalLocator      String?                @db.VarChar(512)
-  githubInstallationId String?                @db.VarChar(64)
-  githubOwner          String?                @db.VarChar(255)
-  githubRepository     String?                @db.VarChar(255)
-  defaultBranch        String?                @db.VarChar(255)
-  providerMetadata     Json?
-  revision             Int                    @default(0)
-  createdAt            DateTime               @default(now()) @db.Timestamptz(6)
-  updatedAt            DateTime               @updatedAt @db.Timestamptz(6)
-  revokedAt            DateTime?              @db.Timestamptz(6)
-  archivedAt           DateTime?              @db.Timestamptz(6)
+  id                         String                 @id @default(cuid())
+  projectId                  String
+  ownerId                    String
+  kind                       SourceKind
+  status                     SourceConnectionStatus @default(active)
+  displayName                String                 @db.VarChar(255)
+  externalLocator            String?                @db.VarChar(512)
+  githubInstallationId       String?                @db.VarChar(64)
+  githubInstallationRecordId String?
+  githubOwner                String?                @db.VarChar(255)
+  githubRepository           String?                @db.VarChar(255)
+  defaultBranch              String?                @db.VarChar(255)
+  providerMetadata           Json?
+  revision                   Int                    @default(0)
+  createdAt                  DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt                  DateTime               @updatedAt @db.Timestamptz(6)
+  revokedAt                  DateTime?              @db.Timestamptz(6)
+  archivedAt                 DateTime?              @db.Timestamptz(6)
 
   project            Project             @relation(fields: [projectId, ownerId], references: [id, ownerId], onDelete: Restrict)
   owner              User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   snapshots          SourceSnapshot[]
   publications       Publication[]
   verificationDrafts VerificationDraft[]
+  githubInstallation GitHubInstallation? @relation(fields: [githubInstallationRecordId, ownerId], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([id, projectId])
   @@unique([projectId, kind, externalLocator])
   @@index([ownerId, status])
   @@index([projectId, kind, status])
   @@index([githubInstallationId])
+  @@index([githubInstallationRecordId])
   @@map("source_connections")
+}
+
+model GitHubInstallation {
+  id                     String                    @id @default(cuid())
+  ownerId                String
+  externalInstallationId String                    @unique @db.VarChar(64)
+  accountLogin           String                    @db.VarChar(255)
+  accountType            GitHubAccountType
+  repositorySelection    GitHubRepositorySelection
+  permissions            Json
+  status                 GitHubInstallationStatus  @default(active)
+  revision               Int                       @default(0)
+  suspendedAt            DateTime?                 @db.Timestamptz(6)
+  deletedAt              DateTime?                 @db.Timestamptz(6)
+  createdAt              DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime                  @updatedAt @db.Timestamptz(6)
+
+  owner             User               @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  sourceConnections SourceConnection[]
+  webhookDeliveries WebhookDelivery[]
+
+  @@unique([id, ownerId])
+  @@index([ownerId, status])
+  @@index([accountLogin, status])
+  @@map("github_installations")
+}
+
+model UploadSession {
+  id                 String              @id @default(cuid())
+  projectId          String
+  ownerId            String
+  fileName           String              @db.VarChar(255)
+  contentType        String              @db.VarChar(255)
+  storageBucket      String              @db.VarChar(255)
+  storageKey         String              @unique @db.Text
+  uploadId           String              @unique @db.Text
+  expectedSizeBytes  BigInt
+  completedDigest    String?             @db.VarChar(128)
+  completedSizeBytes BigInt?
+  status             UploadSessionStatus @default(initiated)
+  revision           Int                 @default(0)
+  expiresAt          DateTime            @db.Timestamptz(6)
+  completedAt        DateTime?           @db.Timestamptz(6)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId, ownerId], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  owner   User    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status, createdAt])
+  @@index([ownerId, status])
+  @@index([expiresAt, status])
+  @@map("upload_sessions")
+}
+
+model WebhookDelivery {
+  id                 String                @id @default(cuid())
+  githubDeliveryId   String                @unique @db.VarChar(128)
+  eventName          String                @db.VarChar(128)
+  payloadHash        String                @db.VarChar(128)
+  installationId     String?
+  status             WebhookDeliveryStatus @default(received)
+  safeFailureCode    String?               @db.VarChar(128)
+  safeFailureMessage String?               @db.Text
+  receivedAt         DateTime              @default(now()) @db.Timestamptz(6)
+  processedAt        DateTime?             @db.Timestamptz(6)
+
+  installation GitHubInstallation? @relation(fields: [installationId], references: [id], onDelete: SetNull)
+
+  @@index([installationId, receivedAt])
+  @@index([status, receivedAt])
+  @@map("webhook_deliveries")
 }
 
 model VerificationDraft {
@@ -799,26 +918,27 @@ model VerificationRun {
   createdAt                DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt                DateTime          @updatedAt @db.Timestamptz(6)
 
-  project             Project             @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  sourceSnapshot      SourceSnapshot      @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
-  contract            IntentContract      @relation(fields: [contractId, projectId, sourceSnapshotId], references: [id, projectId, sourceSnapshotId], onDelete: Restrict)
-  plan                VerificationPlan    @relation(fields: [planId, projectId, sourceSnapshotId, contractId], references: [id, projectId, sourceSnapshotId, contractId], onDelete: Restrict)
-  generatedTestSet    GeneratedTestSet?   @relation(fields: [generatedTestSetId, projectId, sourceSnapshotId, contractId, planId], references: [id, projectId, sourceSnapshotId, contractId, planId], onDelete: Restrict)
-  previousRun         VerificationRun?    @relation("RunVersions", fields: [previousRunId, projectId], references: [id, projectId], onDelete: Restrict)
-  nextRun             VerificationRun?    @relation("RunVersions")
-  reverificationOfRun VerificationRun?    @relation("RunReverification", fields: [reverificationOfRunId, projectId], references: [id, projectId], onDelete: Restrict)
-  reverificationRuns  VerificationRun[]   @relation("RunReverification")
-  originFixAttempt    FixAttempt?         @relation("FixReverification", fields: [originFixAttemptId, projectId], references: [id, projectId], onDelete: Restrict)
-  cancelledBy         User?               @relation("RunCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
-  cancellerProject    Project?            @relation("RunProjectCanceller", fields: [projectId, cancelledById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
+  project             Project                @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  sourceSnapshot      SourceSnapshot         @relation(fields: [sourceSnapshotId, projectId], references: [id, projectId], onDelete: Restrict)
+  contract            IntentContract         @relation(fields: [contractId, projectId, sourceSnapshotId], references: [id, projectId, sourceSnapshotId], onDelete: Restrict)
+  plan                VerificationPlan       @relation(fields: [planId, projectId, sourceSnapshotId, contractId], references: [id, projectId, sourceSnapshotId, contractId], onDelete: Restrict)
+  generatedTestSet    GeneratedTestSet?      @relation(fields: [generatedTestSetId, projectId, sourceSnapshotId, contractId, planId], references: [id, projectId, sourceSnapshotId, contractId, planId], onDelete: Restrict)
+  previousRun         VerificationRun?       @relation("RunVersions", fields: [previousRunId, projectId], references: [id, projectId], onDelete: Restrict)
+  nextRun             VerificationRun?       @relation("RunVersions")
+  reverificationOfRun VerificationRun?       @relation("RunReverification", fields: [reverificationOfRunId, projectId], references: [id, projectId], onDelete: Restrict)
+  reverificationRuns  VerificationRun[]      @relation("RunReverification")
+  originFixAttempt    FixAttempt?            @relation("FixReverification", fields: [originFixAttemptId, projectId], references: [id, projectId], onDelete: Restrict)
+  cancelledBy         User?                  @relation("RunCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  cancellerProject    Project?               @relation("RunProjectCanceller", fields: [projectId, cancelledById], references: [id, ownerId], onDelete: Restrict, onUpdate: Restrict)
   events              RunEvent[]
   findings            Finding[]
   fixAttempts         FixAttempt[]
   reports             Report[]
-  publications        Publication[]       @relation("PublicationRun")
-  driftPublications   Publication[]       @relation("PublicationDriftRun")
+  publications        Publication[]          @relation("PublicationRun")
+  driftPublications   Publication[]          @relation("PublicationDriftRun")
   provenanceRecords   ProvenanceRecord[]
-  verificationDrafts  VerificationDraft[] @relation("DraftRun")
+  verificationDrafts  VerificationDraft[]    @relation("DraftRun")
+  phaseAttempts       WorkflowPhaseAttempt[]
 
   @@unique([projectId, version])
   @@unique([id, projectId])
@@ -831,6 +951,35 @@ model VerificationRun {
   @@index([contractId, createdAt])
   @@index([reverificationOfRunId])
   @@map("verification_runs")
+}
+
+model WorkflowPhaseAttempt {
+  id                 String                     @id @default(cuid())
+  projectId          String
+  runId              String
+  phase              String                     @db.VarChar(128)
+  attempt            Int
+  status             WorkflowPhaseAttemptStatus @default(queued)
+  inputArtifacts     Json?
+  outputArtifacts    Json?
+  inputDigest        String?                    @db.VarChar(128)
+  outputDigest       String?                    @db.VarChar(128)
+  safeFailureCode    String?                    @db.VarChar(128)
+  safeFailureMessage String?                    @db.Text
+  runnerImageDigest  String?                    @db.VarChar(255)
+  queuedAt           DateTime                   @default(now()) @db.Timestamptz(6)
+  startedAt          DateTime?                  @db.Timestamptz(6)
+  completedAt        DateTime?                  @db.Timestamptz(6)
+  createdAt          DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime                   @updatedAt @db.Timestamptz(6)
+
+  project Project         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  run     VerificationRun @relation(fields: [runId, projectId], references: [id, projectId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([runId, phase, attempt])
+  @@index([projectId, status, createdAt])
+  @@index([runId, phase, status])
+  @@map("workflow_phase_attempts")
 }
 
 model RunEvent {
