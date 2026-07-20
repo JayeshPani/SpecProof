@@ -6,21 +6,11 @@ import {
   type SourceDescriptor,
 } from '@specproof/contracts';
 
+import { DEFAULT_ARCHIVE_LIMITS, type ArchiveLimits } from './archive-limits.js';
+
+export * from './archive-limits.js';
 export * from './github.js';
-
-export const DEFAULT_ARCHIVE_LIMITS = Object.freeze({
-  maxCompressedBytes: 500 * 1024 * 1024,
-  maxExtractedBytes: 2 * 1024 * 1024 * 1024,
-  maxFiles: 50_000,
-  maxEntryExpansionRatio: 200,
-});
-
-export interface ArchiveLimits {
-  readonly maxCompressedBytes: number;
-  readonly maxExtractedBytes: number;
-  readonly maxFiles: number;
-  readonly maxEntryExpansionRatio: number;
-}
+export * from './zip.js';
 
 export interface ArchiveEntry {
   readonly path: string;
