@@ -226,6 +226,11 @@ describe('live GitHub source provider', () => {
           };
         },
       },
+      upload: {
+        async write() {
+          // Isolate provider-side measurement; the storage port receives the original chunk.
+        },
+      },
     });
 
     await expect(
@@ -442,5 +447,179 @@ describe('live GitHub source provider', () => {
     await expect(badBranch.provider.listBranches(installationId, repository)).rejects.toMatchObject(
       { code: 'invalid_provider_response' },
     );
+  });
+
+  it('snapshots repository and branch fields exactly once before validating and returning them', async () => {
+    let repositoryReads = 0;
+    let shaReads = 0;
+    const stateful = createHarness({
+      api: {
+        async listRepositories() {
+          let readsForThisObject = 0;
+          return [
+            Object.defineProperties(
+              { id: 'repo-1', defaultBranch: 'main', private: true },
+              {
+                fullName: {
+                  enumerable: true,
+                  get() {
+                    repositoryReads += 1;
+                    readsForThisObject += 1;
+                    return readsForThisObject === 1 ? repository : 'attacker/changed';
+                  },
+                },
+              },
+            ) as unknown as {
+              id: string;
+              fullName: string;
+              defaultBranch: string;
+              private: boolean;
+            },
+          ];
+        },
+        async listBranches() {
+          return [
+            Object.defineProperty({ name: branch }, 'headSha', {
+              enumerable: true,
+              get() {
+                shaReads += 1;
+                return shaReads === 1 ? listedSha : 'd'.repeat(40);
+              },
+            }) as { name: string; headSha: string },
+          ];
+        },
+      },
+    });
+
+    await expect(stateful.provider.listRepositories(installationId)).resolves.toEqual([
+      { id: 'repo-1', fullName: repository, defaultBranch: 'main', private: true },
+    ]);
+    await expect(stateful.provider.listBranches(installationId, repository)).resolves.toEqual([
+      { name: branch, headSha: listedSha },
+    ]);
+    expect(repositoryReads).toBe(2);
+    expect(shaReads).toBe(1);
+  });
+
+  it('redacts hostile chunk traps, closes the iterator, and aborts staging', async () => {
+    let closed = 0;
+    const hostileChunk = new Proxy(new Uint8Array([1]), {
+      getPrototypeOf() {
+        throw new Error('raw chunk prototype trap');
+      },
+    });
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          return {
+            mediaType: 'application/zip',
+            body: {
+              [Symbol.asyncIterator]() {
+                return {
+                  async next() {
+                    return { done: false as const, value: hostileChunk };
+                  },
+                  async return() {
+                    closed += 1;
+                    return { done: true as const, value: undefined };
+                  },
+                };
+              },
+            },
+          };
+        },
+      },
+    });
+
+    const error = await harness.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(String(error)).not.toContain('raw chunk prototype trap');
+    expect(closed).toBe(1);
+    expect(harness.abortCount).toBe(1);
+  });
+
+  it('snapshots chunk size once before accounting and hashing', async () => {
+    let byteLengthReads = 0;
+    const chunk = new Uint8Array([1]);
+    Object.defineProperty(chunk, 'byteLength', {
+      get() {
+        byteLengthReads += 1;
+        if (byteLengthReads > 1) throw new Error('raw repeated length read');
+        return 1;
+      },
+    });
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          return {
+            body: {
+              async *[Symbol.asyncIterator]() {
+                yield chunk;
+              },
+            },
+            mediaType: 'application/zip',
+          };
+        },
+      },
+      upload: {
+        async write() {
+          // Isolate provider-side measurement; the storage port receives the original chunk.
+        },
+      },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).resolves.toMatchObject({ artifact: { sizeBytes: 1 } });
+    expect(byteLengthReads).toBe(1);
+  });
+
+  it('best-effort aborts a partial upload handle whose write method is missing', async () => {
+    let partialAbortCount = 0;
+    const harness = createHarness({
+      objectStore: {
+        async beginImmutableUpload() {
+          return {
+            async abort() {
+              partialAbortCount += 1;
+            },
+            async commit() {
+              throw new Error('must not commit');
+            },
+          } as unknown as StagedSourceUpload;
+        },
+      },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).rejects.toEqual(new GitHubSourceProviderError('storage_unavailable'));
+    expect(partialAbortCount).toBe(1);
+  });
+
+  it('redacts a hostile proxy thrown by the archive API without inspecting its prototype', async () => {
+    const hostileFailure = new Proxy(
+      {},
+      {
+        getPrototypeOf() {
+          throw new Error('raw prototype trap secret');
+        },
+      },
+    );
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          throw hostileFailure;
+        },
+      },
+    });
+
+    const error = await harness.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('provider_unavailable'));
+    expect(String(error)).not.toContain('prototype trap');
   });
 });

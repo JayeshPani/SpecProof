@@ -149,17 +149,29 @@ function validateRepositories(value: readonly InstallationRepository[]): Install
   if (!Array.isArray(value)) throw new GitHubSourceProviderError('invalid_provider_response');
   const seen = new Set<string>();
   return value.map((repository) => {
-    const folded = repository?.fullName?.toLocaleLowerCase('en-US');
+    let id: unknown;
+    let fullName: unknown;
+    let defaultBranch: unknown;
+    let isPrivate: unknown;
+    try {
+      if (!repository || typeof repository !== 'object') throw new Error('invalid repository');
+      id = repository.id;
+      fullName = repository.fullName;
+      defaultBranch = repository.defaultBranch;
+      isPrivate = repository.private;
+    } catch {
+      throw new GitHubSourceProviderError('invalid_provider_response');
+    }
+    const folded = typeof fullName === 'string' ? fullName.toLocaleLowerCase('en-US') : undefined;
     if (
-      !repository ||
-      typeof repository.id !== 'string' ||
-      !repository.id ||
-      typeof repository.fullName !== 'string' ||
-      !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository.fullName) ||
-      typeof repository.defaultBranch !== 'string' ||
-      !repository.defaultBranch ||
-      repository.defaultBranch.length > 255 ||
-      typeof repository.private !== 'boolean' ||
+      typeof id !== 'string' ||
+      !id ||
+      typeof fullName !== 'string' ||
+      !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName) ||
+      typeof defaultBranch !== 'string' ||
+      !defaultBranch ||
+      defaultBranch.length > 255 ||
+      typeof isPrivate !== 'boolean' ||
       !folded ||
       seen.has(folded)
     ) {
@@ -167,10 +179,10 @@ function validateRepositories(value: readonly InstallationRepository[]): Install
     }
     seen.add(folded);
     return {
-      id: repository.id,
-      fullName: repository.fullName,
-      defaultBranch: repository.defaultBranch,
-      private: repository.private,
+      id,
+      fullName,
+      defaultBranch,
+      private: isPrivate,
     };
   });
 }
@@ -179,19 +191,27 @@ function validateBranches(value: readonly InstallationBranch[]): InstallationBra
   if (!Array.isArray(value)) throw new GitHubSourceProviderError('invalid_provider_response');
   const seen = new Set<string>();
   return value.map((branch) => {
+    let name: unknown;
+    let headSha: unknown;
+    try {
+      if (!branch || typeof branch !== 'object') throw new Error('invalid branch');
+      name = branch.name;
+      headSha = branch.headSha;
+    } catch {
+      throw new GitHubSourceProviderError('invalid_provider_response');
+    }
     if (
-      !branch ||
-      typeof branch.name !== 'string' ||
-      !branch.name ||
-      branch.name.length > 255 ||
-      typeof branch.headSha !== 'string' ||
-      !FULL_COMMIT_SHA.test(branch.headSha) ||
-      seen.has(branch.name)
+      typeof name !== 'string' ||
+      !name ||
+      name.length > 255 ||
+      typeof headSha !== 'string' ||
+      !FULL_COMMIT_SHA.test(headSha) ||
+      seen.has(name)
     ) {
       throw new GitHubSourceProviderError('invalid_provider_response');
     }
-    seen.add(branch.name);
-    return { name: branch.name, headSha: branch.headSha };
+    seen.add(name);
+    return { name, headSha };
   });
 }
 
@@ -300,24 +320,40 @@ export class LiveGitHubSourceProvider {
     const resolved = branches.find((candidate) => candidate.name === request.branch);
     if (!resolved) throw new GitHubSourceProviderError('branch_not_available');
 
-    let archive: GitHubArchive;
+    let archiveResponse: unknown;
     try {
-      archive = await this.#api.getArchive(token, request.repository, resolved.headSha);
-      if (
-        archive.mediaType !== 'application/zip' ||
-        !archive.body ||
-        typeof archive.body[Symbol.asyncIterator] !== 'function'
-      ) {
-        throw new GitHubSourceProviderError('invalid_provider_response');
-      }
-    } catch (error) {
-      if (error instanceof GitHubSourceProviderError) throw error;
+      archiveResponse = await this.#api.getArchive(token, request.repository, resolved.headSha);
+    } catch {
       throw new GitHubSourceProviderError('provider_unavailable');
+    }
+
+    let iteratorFactory: () => AsyncIterator<Uint8Array>;
+    let iteratorReceiver: AsyncIterable<Uint8Array>;
+    try {
+      if (!archiveResponse || typeof archiveResponse !== 'object') {
+        throw new Error('invalid archive response');
+      }
+      const response = archiveResponse as { readonly mediaType?: unknown; readonly body?: unknown };
+      const mediaType = response.mediaType;
+      const body = response.body;
+      if (
+        mediaType !== 'application/zip' ||
+        !body ||
+        (typeof body !== 'object' && typeof body !== 'function')
+      ) {
+        throw new Error('invalid archive response');
+      }
+      const factory = (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator];
+      if (typeof factory !== 'function') throw new Error('invalid archive iterator');
+      iteratorFactory = factory;
+      iteratorReceiver = body as AsyncIterable<Uint8Array>;
+    } catch {
+      throw new GitHubSourceProviderError('invalid_provider_response');
     }
 
     let iterator: AsyncIterator<Uint8Array>;
     try {
-      iterator = archive.body[Symbol.asyncIterator]();
+      iterator = iteratorFactory.call(iteratorReceiver);
       if (!iterator || typeof iterator.next !== 'function') {
         throw new Error('invalid iterator');
       }
@@ -326,17 +362,33 @@ export class LiveGitHubSourceProvider {
     }
 
     let upload: StagedSourceUpload;
+    let rawUpload: unknown;
+    let partialAbort: (() => Promise<void>) | undefined;
     try {
-      upload = await this.#objectStore.beginImmutableUpload({ mediaType: 'application/zip' });
-      if (
-        !upload ||
-        typeof upload.write !== 'function' ||
-        typeof upload.commit !== 'function' ||
-        typeof upload.abort !== 'function'
-      ) {
+      rawUpload = await this.#objectStore.beginImmutableUpload({ mediaType: 'application/zip' });
+      if (!rawUpload || (typeof rawUpload !== 'object' && typeof rawUpload !== 'function')) {
         throw new Error('invalid upload');
       }
+      const receiver = rawUpload as StagedSourceUpload;
+      const abort = receiver.abort;
+      if (typeof abort !== 'function') throw new Error('invalid upload abort');
+      partialAbort = () => Promise.resolve(abort.call(receiver));
+      const write = receiver.write;
+      const commit = receiver.commit;
+      if (typeof write !== 'function' || typeof commit !== 'function') {
+        throw new Error('invalid upload methods');
+      }
+      upload = {
+        write: (chunk) => Promise.resolve(write.call(receiver, chunk)),
+        commit: (input) => Promise.resolve(commit.call(receiver, input)),
+        abort: partialAbort,
+      };
     } catch {
+      try {
+        await partialAbort?.();
+      } catch {
+        // Partial staging cleanup is best-effort.
+      }
       await safeCloseIterator(iterator);
       throw new GitHubSourceProviderError('storage_unavailable');
     }
@@ -352,7 +404,7 @@ export class LiveGitHubSourceProvider {
         throw new GitHubSourceProviderError('provider_unavailable');
       }
       let done: boolean | undefined;
-      let chunk: unknown;
+      let chunkValue: unknown;
       try {
         if (!item || typeof item !== 'object') throw new Error('invalid iterator result');
         const result = item as { readonly done?: unknown; readonly value?: unknown };
@@ -360,22 +412,36 @@ export class LiveGitHubSourceProvider {
         if (done !== undefined && typeof done !== 'boolean') {
           throw new Error('invalid iterator done value');
         }
-        if (!done) chunk = result.value;
+        if (!done) chunkValue = result.value;
       } catch {
         await cleanupEarlyExit(iterator, upload);
         throw new GitHubSourceProviderError('invalid_provider_response');
       }
       if (done) break;
-      if (!(chunk instanceof Uint8Array)) {
+      let chunk: Uint8Array;
+      let chunkSize: number;
+      try {
+        if (!(chunkValue instanceof Uint8Array)) throw new Error('invalid chunk');
+        chunk = chunkValue;
+        chunkSize = chunk.byteLength;
+        if (!Number.isSafeInteger(chunkSize) || chunkSize < 0) {
+          throw new Error('invalid chunk size');
+        }
+      } catch {
         await cleanupEarlyExit(iterator, upload);
         throw new GitHubSourceProviderError('invalid_provider_response');
       }
-      if (chunk.byteLength > this.#maxArchiveBytes - sizeBytes) {
+      if (chunkSize > this.#maxArchiveBytes - sizeBytes) {
         await cleanupEarlyExit(iterator, upload);
         throw new GitHubSourceProviderError('archive_too_large');
       }
-      sizeBytes += chunk.byteLength;
-      hash.update(chunk);
+      sizeBytes += chunkSize;
+      try {
+        hash.update(chunk);
+      } catch {
+        await cleanupEarlyExit(iterator, upload);
+        throw new GitHubSourceProviderError('invalid_provider_response');
+      }
       try {
         await upload.write(chunk);
       } catch {
