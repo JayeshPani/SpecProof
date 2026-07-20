@@ -6,6 +6,7 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint . --max-warnings=0",
+    "prebuild": "pnpm --filter @specproof/contracts build",
     "start": "next start",
     "test": "vitest run",
     "test:e2e": "playwright test",

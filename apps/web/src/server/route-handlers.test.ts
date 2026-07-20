@@ -169,18 +169,21 @@ describe('demo route handlers', () => {
     await expect(response.json()).resolves.toEqual(expected);
   });
 
-  it.each(['not-found', ''])('returns the exact unknown-run fixture envelope for %j', async (runId) => {
-    const { getRun } = await loadRouteHandlers();
-    const response = await getRun(
-      new Request(`http://specproof.test/api/demo/runs/${runId}`),
-      params(runId),
-    );
+  it.each(['not-found', ''])(
+    'returns the exact unknown-run fixture envelope for %j',
+    async (runId) => {
+      const { getRun } = await loadRouteHandlers();
+      const response = await getRun(
+        new Request(`http://specproof.test/api/demo/runs/${runId}`),
+        params(runId),
+      );
 
-    expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toEqual({
-      error: { code: 'RUN_NOT_FOUND', message: 'The requested run does not exist.' },
-    });
-  });
+      expect(response.status).toBe(404);
+      await expect(response.json()).resolves.toEqual({
+        error: { code: 'RUN_NOT_FOUND', message: 'The requested run does not exist.' },
+      });
+    },
+  );
 
   it('does not evaluate fixture code and returns the exact safe JSON 404 in live mode', async () => {
     const fixtureModuleFactory = vi.fn(() => {

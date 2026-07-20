@@ -11,9 +11,12 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
+      APP_URL: http://127.0.0.1:3000
       DATABASE_URL: postgresql://specproof:specproof@127.0.0.1:5432/specproof
+      SPECPROOF_ENVIRONMENT: staging
+      SPECPROOF_RUNTIME_MODE: fixture
     services:
       postgres:
         image: postgres:17-alpine
@@ -29,19 +32,43 @@ jobs:
           --health-timeout 3s
           --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Configure pnpm
+        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: 10.15.1
-      - uses: actions/setup-node@v4
+      - name: Configure Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @specproof/database prisma:validate
-      - run: pnpm --filter @specproof/database prisma:migrate:deploy
-      - run: pnpm --filter @specproof/database test:migration
-      - run: pnpm verify
-      - run: pnpm --filter @specproof/infra synth
-      - run: pnpm --filter @specproof/web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Validate database schema
+        run: pnpm --filter @specproof/database prisma:validate
+      - name: Deploy migrations to PostgreSQL 17
+        run: pnpm --filter @specproof/database prisma:migrate:deploy
+      - name: Smoke-test migrated PostgreSQL state
+        run: pnpm --filter @specproof/database test:migration
+      - name: Verify workspace
+        run: pnpm verify
+      - name: Synthesize AWS infrastructure
+        run: pnpm --filter @specproof/infra synth
+      - name: Build production fixture application
+        run: pnpm --filter @specproof/web build
+      - name: Install Playwright Chromium
+        run: pnpm --filter @specproof/web exec playwright install --with-deps chromium
+      - name: Run guided browser journeys
+        run: pnpm test:e2e
+      - name: Audit high-severity production dependencies
+        run: pnpm audit --audit-level high
+      - name: Scan tracked source for credential patterns
+        shell: bash
+        run: |
+          if git grep -I -n -E '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' -- . ':!pnpm-lock.yaml'; then
+            echo 'Potential credential material detected in tracked source.' >&2
+            exit 1
+          fi

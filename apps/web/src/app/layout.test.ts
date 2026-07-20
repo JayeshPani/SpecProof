@@ -13,9 +13,12 @@ describe('root metadata', () => {
     const { metadata } = await import('./layout');
 
     expect(metadata.metadataBase?.toString()).toBe('https://demo.specproof.dev/');
+    expect(metadata.alternates?.canonical?.toString()).toBe('https://demo.specproof.dev/');
     expect(metadata.openGraph).toMatchObject({
       title: expect.stringContaining('interactive verification prototype'),
       description: expect.stringContaining('interactive verification prototype'),
+      siteName: 'SpecProof',
+      url: new URL('https://demo.specproof.dev'),
     });
     expect(metadata.twitter).toMatchObject({
       title: expect.stringContaining('interactive verification prototype'),

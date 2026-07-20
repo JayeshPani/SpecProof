@@ -51,9 +51,7 @@ describe('DemoExperience', () => {
       'These live integrations are the production target and are not executed by the public fixture demo.',
     );
     expect(architectureCopy).not.toContain('Firecracker');
-    expect(
-      container.querySelectorAll('.first-use-main .button-primary'),
-    ).toHaveLength(1);
+    expect(container.querySelectorAll('.first-use-main .button-primary')).toHaveLength(1);
   });
 
   it('shows the neutral submission notice below the first-use lifecycle preview', () => {

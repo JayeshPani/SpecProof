@@ -27,7 +27,12 @@ function metadataBaseFromAppUrl(value: string | undefined) {
 const metadataBase = metadataBaseFromAppUrl(process.env.APP_URL);
 
 export const metadata: Metadata = {
-  ...(metadataBase ? { metadataBase } : {}),
+  ...(metadataBase
+    ? {
+        alternates: { canonical: metadataBase },
+        metadataBase,
+      }
+    : {}),
   title: {
     default: 'SpecProof — Prove the code matches the request',
     template: '%s · SpecProof',
@@ -37,7 +42,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: prototypeTitle,
     description: prototypeDescription,
+    siteName: 'SpecProof',
     type: 'website',
+    ...(metadataBase ? { url: metadataBase } : {}),
   },
   twitter: {
     card: 'summary',

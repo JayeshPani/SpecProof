@@ -15,10 +15,7 @@ const migration = readFileSync(
 );
 const migrationsRoot = resolve(packageRoot, 'prisma/migrations');
 const forwardMigrations = readdirSync(migrationsRoot)
-  .filter(
-    (entry) =>
-      /^\d/.test(entry) && entry > '20260717000100_initial_production_invariants',
-  )
+  .filter((entry) => /^\d/.test(entry) && entry > '20260717000100_initial_production_invariants')
   .map((entry) => readFileSync(resolve(migrationsRoot, entry, 'migration.sql'), 'utf8'))
   .join('\n');
 
@@ -202,9 +199,7 @@ describe('live runtime durable state', () => {
   it('models tenant-coherent multipart upload sessions with unique object coordinates', () => {
     const upload = model('UploadSession');
 
-    expect(upload).toContain(
-      '@relation(fields: [projectId, ownerId], references: [id, ownerId]',
-    );
+    expect(upload).toContain('@relation(fields: [projectId, ownerId], references: [id, ownerId]');
     expect(upload).toMatch(/storageKey\s+String\s+@unique/);
     expect(upload).toMatch(/uploadId\s+String\s+@unique/);
     expect(upload).toContain('expectedSizeBytes');
@@ -227,9 +222,7 @@ describe('live runtime durable state', () => {
   it('models project/run-coherent phase attempts and unique attempt numbers', () => {
     const attempt = model('WorkflowPhaseAttempt');
 
-    expect(attempt).toContain(
-      '@relation(fields: [runId, projectId], references: [id, projectId]',
-    );
+    expect(attempt).toContain('@relation(fields: [runId, projectId], references: [id, projectId]');
     expect(attempt).toContain('@@unique([runId, phase, attempt])');
     expect(attempt).toContain('inputArtifacts');
     expect(attempt).toContain('outputArtifacts');
