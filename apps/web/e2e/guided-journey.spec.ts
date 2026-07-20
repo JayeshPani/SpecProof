@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('guides one developer from project selection to a verified report', async ({ page }) => {
   await page.goto('/');
+  await expect(
+    page.getByText('Demo workspace — deterministic sample evidence', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Start verification' }).click();
   await expect(page).toHaveURL(/\/demo\/project-connect$/);
 
@@ -33,6 +36,9 @@ test('guides one developer from project selection to a verified report', async (
   ).toBeVisible();
 
   await page.getByRole('link', { name: 'View verified report' }).click();
+  await expect(
+    page.getByText('Demo workspace — deterministic sample evidence', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText('Immutable report v1', { exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Create verified pull request' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(

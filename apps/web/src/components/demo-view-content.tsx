@@ -33,6 +33,7 @@ import {
   type DemoView,
 } from '@/lib/demo-journey';
 
+import { SubmissionNotice } from './demo-disclosure';
 import { StatusChip, SystemErrorChip } from './status-chip';
 
 export type OperationalState =
@@ -1151,6 +1152,7 @@ function ReportView() {
   return (
     <>
       <Intro view="report" />
+      <SubmissionNotice />
       <div className="report-seal">
         <CheckCircle2 aria-hidden="true" size={28} />
         <div>
@@ -1288,6 +1290,7 @@ function PublishView({ operationalState }: { operationalState: OperationalState 
   return (
     <>
       <Intro view="publish" />
+      <SubmissionNotice />
       {operationalState === 'drift' ? (
         <div className="banner banner-warning" role="alert">
           <AlertTriangle aria-hidden="true" size={21} />

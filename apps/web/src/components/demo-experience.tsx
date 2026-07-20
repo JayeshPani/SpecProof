@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { getStagePresentation, type DemoView } from '@/lib/demo-journey';
 import type { VerificationStage } from '@/lib/stage-guard';
 
+import { DemoWorkspaceLabel, SubmissionNotice } from './demo-disclosure';
 import { DemoViewContent, type OperationalState } from './demo-view-content';
 import { StageRail } from './stage-rail';
 import { VerificationBrief } from './verification-brief';
@@ -38,6 +39,7 @@ function GlobalHeader() {
   return (
     <header className="global-header">
       <Wordmark />
+      <DemoWorkspaceLabel />
       <nav aria-label="Primary navigation">
         <Link href="/">Dashboard</Link>
         <Link href="/demo/project-connect">Projects</Link>
@@ -113,6 +115,7 @@ function DashboardNew() {
             </li>
           </ol>
         </section>
+        <SubmissionNotice />
         <div className="cloud-boundary">
           <ShieldCheck aria-hidden="true" size={20} />
           <p>
@@ -121,6 +124,71 @@ function DashboardNew() {
             separately confirmed pull request may create a branch.
           </p>
         </div>
+        <section className="evidence-lifecycle" aria-labelledby="evidence-lifecycle-heading">
+          <div className="evidence-lifecycle-intro">
+            <p className="eyebrow">Verification architecture</p>
+            <h2 id="evidence-lifecycle-heading">How SpecProof turns intent into evidence</h2>
+            <p>
+              The public fixture demonstrates a sequential contract that keeps deterministic
+              coverage and human decisions visible at every stage.
+            </p>
+          </div>
+          <ol className="evidence-stage-list">
+            <li>
+              <span>01</span>
+              <div>
+                <h3>Project</h3>
+                <p>Pin GitHub or ZIP input to an immutable commit or source digest.</p>
+              </div>
+            </li>
+            <li>
+              <span>02</span>
+              <div>
+                <h3>Intent</h3>
+                <p>Confirm every explicit and inferred requirement before it affects coverage.</p>
+              </div>
+            </li>
+            <li>
+              <span>03</span>
+              <div>
+                <h3>Plan</h3>
+                <p>Review commands, permissions, evidence methods, and execution boundaries.</p>
+              </div>
+            </li>
+            <li>
+              <span>04</span>
+              <div>
+                <h3>Verify</h3>
+                <p>Measure deterministic coverage against the confirmed intent contract.</p>
+              </div>
+            </li>
+            <li>
+              <span>05</span>
+              <div>
+                <h3>Resolve</h3>
+                <p>Require explicit human approval before sandbox patching and reverification.</p>
+              </div>
+            </li>
+            <li>
+              <span>06</span>
+              <div>
+                <h3>Report</h3>
+                <p>Require explicit human approval before publication of retained evidence.</p>
+              </div>
+            </li>
+          </ol>
+          <div className="production-target">
+            <h3>Live production target</h3>
+            <p>
+              GitHub/ZIP inputs feed AWS Step Functions Standard, which orchestrates ephemeral
+              ECS/Fargate tasks. PostgreSQL/S3 provenance supports KMS-signed reports.
+            </p>
+            <p>
+              These live integrations are the production target and are not executed by the public
+              fixture demo.
+            </p>
+          </div>
+        </section>
       </main>
     </div>
   );
@@ -258,6 +326,7 @@ function RunHeader({ view }: { view: DemoView }) {
   return (
     <header className="run-header">
       <Wordmark />
+      <DemoWorkspaceLabel />
       <div className="run-basis" aria-label="Verification basis">
         <span className="project-name">Sample Auth App</span>
         <span className="repo-name">jayesh/sample-auth-app</span>
