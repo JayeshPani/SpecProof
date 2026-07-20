@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_GITHUB_ARCHIVE_LIMIT_BYTES,
   GitHubSourceProviderError,
   createGitHubSourceProvider,
   sha256ArchiveBytes,
   type GitHubSourceApi,
   type InstallationTokenProvider,
   type SourceObjectStore,
+  type StagedSourceUpload,
 } from '../src/index.js';
 
-const installationId = 42;
+const installationId = 'installation-one';
 const repository = 'jayesh/sample-auth-app';
 const branch = 'feature/password-reset';
 const listedSha = 'a'.repeat(40);
@@ -24,181 +26,248 @@ function stream(...parts: string[]): AsyncIterable<Uint8Array> {
   };
 }
 
-function createHarness(overrides: Partial<GitHubSourceApi> = {}) {
+interface HarnessOptions {
+  readonly maxArchiveBytes?: number;
+  readonly api?: Partial<GitHubSourceApi>;
+  readonly upload?: Partial<StagedSourceUpload>;
+}
+
+function createHarness(options: HarnessOptions = {}) {
   const apiCalls: Array<{ method: string; token: string; value?: unknown }> = [];
-  const storeCalls: Array<Record<string, unknown>> = [];
+  const uploadCalls: Array<{ method: string; value?: unknown }> = [];
+  const written: Uint8Array[] = [];
+  let abortCount = 0;
   const tokenProvider: InstallationTokenProvider = {
-    async mintInstallationToken(requestedInstallationId) {
+    async getInstallationToken(requestedInstallationId) {
       expect(requestedInstallationId).toBe(installationId);
       return token;
     },
   };
   const api: GitHubSourceApi = {
-    async listRepositories(receivedToken, requestedInstallationId) {
-      apiCalls.push({
-        method: 'listRepositories',
-        token: receivedToken,
-        value: requestedInstallationId,
-      });
+    async listRepositories(receivedToken) {
+      apiCalls.push({ method: 'listRepositories', token: receivedToken });
       return [
-        { fullName: repository, defaultBranch: 'main' },
-        { fullName: 'jayesh/another-repository', defaultBranch: 'main' },
+        { id: 'repo-1', fullName: repository, defaultBranch: 'main', private: true },
+        {
+          id: 'repo-2',
+          fullName: 'jayesh/another-repository',
+          defaultBranch: 'main',
+          private: false,
+        },
       ];
     },
     async listBranches(receivedToken, requestedRepository) {
       apiCalls.push({ method: 'listBranches', token: receivedToken, value: requestedRepository });
       return [
-        { name: branch, commitSha: listedSha },
-        { name: 'main', commitSha: 'c'.repeat(40) },
+        { name: branch, headSha: listedSha },
+        { name: 'main', headSha: 'c'.repeat(40) },
       ];
     },
-    async resolveBranch(receivedToken, requestedRepository, requestedBranch) {
+    async getArchive(receivedToken, requestedRepository, commitSha) {
       apiCalls.push({
-        method: 'resolveBranch',
-        token: receivedToken,
-        value: [requestedRepository, requestedBranch],
-      });
-      return { commitSha: resolvedSha };
-    },
-    async fetchArchive(receivedToken, requestedRepository, commitSha) {
-      apiCalls.push({
-        method: 'fetchArchive',
+        method: 'getArchive',
         token: receivedToken,
         value: [requestedRepository, commitSha],
       });
-      return stream('immutable-', 'archive-bytes');
+      return { body: stream('immutable-', 'archive-bytes'), mediaType: 'application/zip' };
     },
-    ...overrides,
+    ...options.api,
   };
-  const store: SourceObjectStore = {
-    async putImmutable(input) {
-      storeCalls.push(input as unknown as Record<string, unknown>);
-      const bytes = new Uint8Array(input.sizeBytes);
-      let offset = 0;
-      for (const chunk of input.chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-      expect(sha256ArchiveBytes(bytes)).toBe(input.sha256);
+  const upload: StagedSourceUpload = {
+    async write(chunk) {
+      uploadCalls.push({ method: 'write', value: chunk.byteLength });
+      written.push(Uint8Array.from(chunk));
+    },
+    async commit(input) {
+      uploadCalls.push({ method: 'commit', value: input });
       return { bucket: 'specproof-source', artifactId: `source-${input.sha256.slice(0, 12)}` };
+    },
+    async abort() {
+      abortCount += 1;
+      uploadCalls.push({ method: 'abort' });
+    },
+    ...options.upload,
+  };
+  const objectStore: SourceObjectStore = {
+    async beginImmutableUpload(input) {
+      uploadCalls.push({ method: 'begin', value: input });
+      return upload;
     },
   };
   return {
-    provider: createGitHubSourceProvider({ tokenProvider, api, store }),
+    provider: createGitHubSourceProvider({
+      tokenProvider,
+      api,
+      objectStore,
+      ...(options.maxArchiveBytes === undefined
+        ? {}
+        : { maxArchiveBytes: options.maxArchiveBytes }),
+    }),
     apiCalls,
-    storeCalls,
+    uploadCalls,
+    written,
+    get abortCount() {
+      return abortCount;
+    },
   };
 }
 
 describe('live GitHub source provider', () => {
-  it('lists only repositories returned for the requested installation', async () => {
-    const { provider, apiCalls } = createHarness();
-
-    await expect(provider.listRepositories({ installationId })).resolves.toEqual([
-      { fullName: repository, defaultBranch: 'main' },
-      { fullName: 'jayesh/another-repository', defaultBranch: 'main' },
-    ]);
-    expect(apiCalls).toEqual([{ method: 'listRepositories', token, value: installationId }]);
-  });
-
-  it('lists branches only for an installation-scoped repository with full commit SHAs', async () => {
+  it('lists only installation-scoped repositories and full-SHA branches', async () => {
     const { provider } = createHarness();
 
-    await expect(provider.listBranches({ installationId, repository })).resolves.toEqual([
-      { name: branch, commitSha: listedSha },
-      { name: 'main', commitSha: 'c'.repeat(40) },
+    await expect(provider.listRepositories(installationId)).resolves.toHaveLength(2);
+    await expect(provider.listBranches(installationId, repository)).resolves.toEqual([
+      { name: branch, headSha: listedSha },
+      { name: 'main', headSha: 'c'.repeat(40) },
     ]);
     await expect(
-      provider.listBranches({ installationId, repository: 'attacker/not-installed' }),
+      provider.listBranches(installationId, 'attacker/not-installed'),
     ).rejects.toMatchObject({ code: 'repository_not_available' });
   });
 
-  it('rejects malformed branch SHAs returned by the GitHub API', async () => {
+  it('rejects malformed full-SHA branch responses with a fixed safe error', async () => {
     const { provider } = createHarness({
-      async listBranches() {
-        return [{ name: branch, commitSha: 'main' }];
+      api: {
+        async listBranches() {
+          return [{ name: branch, headSha: 'main' }];
+        },
       },
     });
 
-    await expect(provider.listBranches({ installationId, repository })).rejects.toMatchObject({
-      code: 'invalid_provider_response',
-    });
+    await expect(provider.listBranches(installationId, repository)).rejects.toEqual(
+      new GitHubSourceProviderError('invalid_provider_response', 'list_branches'),
+    );
   });
 
-  it('re-resolves the branch, fetches by immutable SHA, hashes streamed bytes, and stores by digest', async () => {
-    const { provider, apiCalls, storeCalls } = createHarness();
+  it('re-resolves at import, streams with backpressure, and finalizes under the content digest', async () => {
+    let currentSha = listedSha;
+    let acknowledgedWrites = 0;
     const bytes = new TextEncoder().encode('immutable-archive-bytes');
     const digest = sha256ArchiveBytes(bytes);
+    const harness = createHarness({
+      api: {
+        async listBranches() {
+          return [{ name: branch, headSha: currentSha }];
+        },
+        async getArchive(_token, requestedRepository, commitSha) {
+          expect([requestedRepository, commitSha]).toEqual([repository, resolvedSha]);
+          return {
+            mediaType: 'application/zip',
+            body: {
+              async *[Symbol.asyncIterator]() {
+                yield new TextEncoder().encode('immutable-');
+                expect(acknowledgedWrites).toBe(1);
+                yield new TextEncoder().encode('archive-bytes');
+              },
+            },
+          };
+        },
+      },
+      upload: {
+        async write(chunk) {
+          await Promise.resolve();
+          acknowledgedWrites += 1;
+          harness.written.push(Uint8Array.from(chunk));
+        },
+      },
+    });
 
-    const imported = await provider.importRepository({ installationId, repository, branch });
+    await harness.provider.listBranches(installationId, repository);
+    currentSha = resolvedSha;
+    const imported = await harness.provider.importSource({ installationId, repository, branch });
 
-    expect(apiCalls.map((call) => call.method)).toEqual([
-      'listRepositories',
-      'listBranches',
-      'resolveBranch',
-      'fetchArchive',
-    ]);
-    expect(apiCalls.at(-1)?.value).toEqual([repository, resolvedSha]);
-    expect(storeCalls).toHaveLength(1);
-    expect(storeCalls[0]).toMatchObject({
+    expect(harness.uploadCalls.map((call) => call.method)).toEqual(['begin', 'commit']);
+    expect(harness.uploadCalls.at(-1)?.value).toMatchObject({
       key: `sources/sha256/${digest}.zip`,
       sha256: digest,
       sizeBytes: bytes.byteLength,
       mediaType: 'application/zip',
     });
-    expect(imported).toEqual({
+    expect(imported.descriptor).toMatchObject({
       kind: 'github',
       repository,
       branch,
       commitSha: resolvedSha,
-      bundle: {
-        artifactId: `source-${digest.slice(0, 12)}`,
-        kind: 'source',
-        bucket: 'specproof-source',
-        key: `sources/sha256/${digest}.zip`,
-        sha256: digest,
-        sizeBytes: bytes.byteLength,
-        mediaType: 'application/zip',
-      },
+      bundle: imported.artifact,
+    });
+    expect(imported.artifact).toMatchObject({
+      key: `sources/sha256/${digest}.zip`,
+      sha256: digest,
+      sizeBytes: bytes.byteLength,
     });
   });
 
-  it('rejects a branch that was not returned for the installation before resolving or fetching', async () => {
-    const { provider, apiCalls, storeCalls } = createHarness();
+  it('rejects unknown branches before archive or storage access', async () => {
+    const harness = createHarness();
 
     await expect(
-      provider.importRepository({ installationId, repository, branch: 'missing' }),
+      harness.provider.importSource({ installationId, repository, branch: 'missing' }),
     ).rejects.toMatchObject({ code: 'branch_not_available' });
-    expect(apiCalls.map((call) => call.method)).toEqual(['listRepositories', 'listBranches']);
-    expect(storeCalls).toEqual([]);
+    expect(harness.apiCalls.map((call) => call.method)).not.toContain('getArchive');
+    expect(harness.uploadCalls).toEqual([]);
   });
 
-  it('does not expose installation tokens in successful results or object-store inputs', async () => {
-    const { provider, storeCalls } = createHarness();
-
-    const imported = await provider.importRepository({ installationId, repository, branch });
-
-    expect(JSON.stringify(imported)).not.toContain(token);
-    expect(JSON.stringify(storeCalls)).not.toContain(token);
-  });
-
-  it('redacts tokens and raw provider responses from errors', async () => {
-    const { provider } = createHarness({
-      async fetchArchive() {
-        throw new Error(`provider said 500; token=${token}; raw={private}`);
+  it('checks the 500 MB ceiling before copying or writing an oversized chunk and aborts staging', async () => {
+    expect(DEFAULT_GITHUB_ARCHIVE_LIMIT_BYTES).toBe(500 * 1024 * 1024);
+    const harness = createHarness({
+      maxArchiveBytes: 4,
+      api: {
+        async getArchive() {
+          return {
+            body: {
+              async *[Symbol.asyncIterator]() {
+                yield new Uint8Array(5);
+              },
+            },
+            mediaType: 'application/zip',
+          };
+        },
       },
     });
 
-    let failure: unknown;
-    try {
-      await provider.importRepository({ installationId, repository, branch });
-    } catch (error) {
-      failure = error;
-    }
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).rejects.toMatchObject({ code: 'archive_too_large' });
+    expect(harness.written).toEqual([]);
+    expect(harness.abortCount).toBe(1);
+  });
 
-    expect(failure).toBeInstanceOf(GitHubSourceProviderError);
-    expect(failure).toMatchObject({ code: 'provider_unavailable' });
-    expect(String(failure)).not.toContain(token);
-    expect(String(failure)).not.toContain('private');
+  it('keeps the token outside storage and results and redacts raw API errors', async () => {
+    const success = createHarness();
+    const imported = await success.provider.importSource({ installationId, repository, branch });
+    expect(JSON.stringify({ imported, uploadCalls: success.uploadCalls })).not.toContain(token);
+
+    const failure = createHarness({
+      api: {
+        async getArchive() {
+          throw new Error(`provider said 500 token=${token} raw={private}`);
+        },
+      },
+    });
+    const error = await failure.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GitHubSourceProviderError);
+    expect(error).toMatchObject({ code: 'provider_unavailable' });
+    expect(String(error)).not.toContain(token);
+    expect(String(error)).not.toContain('private');
+  });
+
+  it('aborts and returns a fixed error for malformed successful store output', async () => {
+    const harness = createHarness({
+      upload: {
+        async commit() {
+          return { bucket: '', artifactId: 'raw-invalid-store-value' };
+        },
+      },
+    });
+
+    const error = await harness.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(String(error)).not.toContain('raw-invalid-store-value');
+    expect(harness.abortCount).toBe(1);
   });
 });
