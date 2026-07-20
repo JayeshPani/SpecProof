@@ -28,3 +28,7 @@ test('the repository verification path supplies an explicit fixture build enviro
 test('the standalone Vercel web build creates the contracts distribution first', () => {
   assert.equal(webPackage.scripts.prebuild, 'pnpm --filter @specproof/contracts build');
 });
+
+test('the repository root exposes the deployed Next.js version to Vercel framework detection', () => {
+  assert.equal(rootPackage.devDependencies.next, webPackage.dependencies.next);
+});
