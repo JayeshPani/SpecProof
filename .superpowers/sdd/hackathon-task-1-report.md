@@ -79,3 +79,70 @@ The public demo now has an explicit validated fixture runtime boundary, safe liv
 ## Concerns
 
 - None. The public deployment must still be configured exactly as documented: `SPECPROOF_RUNTIME_MODE=fixture`, `SPECPROOF_ENVIRONMENT=staging`, and no live-only secrets when `VERCEL=1`.
+
+## Review remediation — 2026-07-20
+
+### Status
+
+`DONE`
+
+Task 1 review findings were remediated in implementation commit `efa30bc9e61214def497214be95f20a638916304` (`fix(web): harden fixture runtime boundary`).
+
+### Changed files
+
+- `apps/web/src/server/runtime-config.ts` — is now a pure Vitest-safe parser and treats every non-empty live secret, including whitespace-only values, as configured.
+- `apps/web/src/server/runtime-config.server.ts` — owns the frozen application singleton behind `import 'server-only'`.
+- `apps/web/src/server/demo-fixture-guard.ts` — consumes the validated server-only singleton.
+- `apps/web/src/app/layout.tsx` — evaluates the validated singleton at the root server layout and accepts only credential-free absolute HTTP(S) metadata bases.
+- `apps/web/src/server/runtime-config.test.ts` — adds whitespace-only secret coverage.
+- `apps/web/src/app/layout.test.ts` — proves root-layout fail-fast behavior and rejects FTP and credential-bearing metadata URLs.
+- `apps/web/src/server/route-handlers.test.ts` — asserts exact fixture response contracts, exact SSE replay/headers, preserved validation envelopes, and a throwing live-mode fixture-module sentinel.
+- `apps/web/e2e/guided-journey.spec.ts` — asserts the demo label at the mobile viewport.
+- `apps/web/vitest.config.ts`, `apps/web/src/test/server-only.ts`, and `apps/web/src/types/server-only.d.ts` — provide a test-only no-op resolution and TypeScript declaration for the Next.js `server-only` boundary without changing dependencies or the lockfile.
+
+Task 2 files, adapters, database schema, infrastructure, deployment workflow, and `pnpm-lock.yaml` were not modified.
+
+### RED/GREEN evidence
+
+#### RED
+
+- Command: `cd apps/web && pnpm exec vitest run src/server/runtime-config.test.ts src/app/layout.test.ts`
+- Result: exit 1; 2 test files failed, with 5 failed and 21 passed tests. The exact expected failures showed that FTP and credential-bearing `APP_URL` values still produced `metadataBase`, importing the root layout did not reject missing production runtime variables, and a whitespace-only `DATABASE_URL` was accepted in a Vercel fixture deployment.
+
+#### GREEN
+
+- Command: `cd apps/web && pnpm exec vitest run src/server/runtime-config.test.ts src/app/layout.test.ts`
+- Result: exit 0; 2 test files passed and 26 tests passed.
+- Command: `cd apps/web && pnpm exec vitest run src/server/route-handlers.test.ts`
+- Result: exit 0; 1 test file passed and 10 tests passed. These characterization tests assert exact unchanged fixture JSON, statuses, and cache headers; exact SSE content beginning with `retry: 5000` plus exact `Content-Type`, `Cache-Control`, `Connection`, and replay cursor headers; exact invalid JSON/body/mutation envelopes; and a mock factory that would throw if `demo-fixtures` were evaluated in live mode.
+- Verification correction: the first typecheck after route-test expansion exited 2 because heterogeneous object literals inferred optional `undefined` header values that were not assignable to `HeadersInit`. Test cases now construct real `Headers`; the route suite remained 10/10 and the next typecheck exited 0.
+
+### Required verification
+
+- `pnpm --filter @specproof/web test`
+  - PASS: exit 0; 8 test files passed and 75 tests passed.
+- `pnpm --filter @specproof/web lint`
+  - PASS: exit 0; ESLint completed with `--max-warnings=0` and no warnings or errors.
+- `pnpm --filter @specproof/web typecheck`
+  - PASS: exit 0; `tsc --noEmit` completed without diagnostics.
+- `SPECPROOF_RUNTIME_MODE=fixture SPECPROOF_ENVIRONMENT=staging APP_URL=http://localhost:3000 pnpm --filter @specproof/web build`
+  - PASS: exit 0; Next.js 16.2.10 compiled successfully, completed TypeScript and page-data collection, and generated 19/19 static pages.
+- Negative fail-fast check: `SPECPROOF_RUNTIME_MODE= SPECPROOF_ENVIRONMENT= APP_URL=http://localhost:3000 pnpm --filter @specproof/web build`
+  - EXPECTED FAILURE: exit 1 during page-data collection with `Missing required web runtime variables: SPECPROOF_RUNTIME_MODE, SPECPROOF_ENVIRONMENT.` The configured production build was rerun afterward and passed.
+- `SPECPROOF_RUNTIME_MODE=fixture SPECPROOF_ENVIRONMENT=staging pnpm test:e2e`
+  - PASS: exit 0 after sandbox escalation; 2 Chromium tests passed in 13.6 seconds, including the new mobile label assertion. The first sandboxed attempt exited 1 because the Next.js server could not bind `127.0.0.1:3000` (`listen EPERM`); the command was rerun unchanged outside the sandbox.
+- `git diff --check`
+  - PASS: exit 0 with no whitespace errors.
+
+### Self-review
+
+- The runtime parser has no server-only side effect and remains directly testable under Vitest; the application singleton exists only in `runtime-config.server.ts` and is imported by both the root server layout and the shared demo guard.
+- The root-layout test proves non-demo application evaluation fails fast, while the negative production build proves missing variables stop page-data collection.
+- The live route test installs a throwing `demo-fixtures` mock factory and proves the factory is never evaluated for all three demo route groups.
+- Successful fixture responses and failure envelopes are exact equality assertions rather than partial matches; SSE replay is an exact string and header contract.
+- Metadata rejects non-HTTP(S) protocols and any parsed username or password while preserving valid absolute HTTP(S) URLs.
+- The mobile Playwright journey proves the exact accessible demo label is visible at 390 × 844.
+
+### Concerns
+
+- None. Next.js supplies the production `server-only` compiler boundary; Vitest alone maps that specifier to the explicit no-op test module so parser, route, and root-layout tests can execute without weakening the production boundary.
