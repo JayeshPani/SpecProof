@@ -16,11 +16,11 @@
     "dev": "pnpm --filter @specproof/web dev",
     "format:check": "prettier --check .",
     "lint": "pnpm -r --if-present lint",
-    "test": "pnpm -r --if-present test",
+    "test": "node --test scripts/repository-config.test.mjs && pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @specproof/web test:e2e",
     "test:coverage": "pnpm -r --if-present test:coverage",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "typecheck": "pnpm --filter @specproof/contracts build && pnpm --filter @specproof/database prisma:generate && pnpm -r --if-present typecheck",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && SPECPROOF_RUNTIME_MODE=fixture SPECPROOF_ENVIRONMENT=staging APP_URL=http://localhost:3000 pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.18.1",

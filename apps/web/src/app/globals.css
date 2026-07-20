@@ -270,6 +270,23 @@ h3 {
   letter-spacing: -0.04em;
 }
 
+.demo-workspace-label {
+  display: inline-flex;
+  min-height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-left: 20px;
+  border: 1px solid var(--sp-neutral-border);
+  padding: 4px 8px;
+  background: var(--sp-neutral-bg);
+  color: var(--sp-neutral);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
 .global-header,
 .run-header {
   position: sticky;
@@ -434,6 +451,118 @@ h3 {
   color: var(--sp-cobalt);
 }
 
+.submission-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 24px;
+  border: 1px solid var(--sp-neutral-border);
+  border-left: 3px solid var(--sp-neutral);
+  padding: 16px 18px;
+  background: var(--sp-neutral-bg);
+  color: var(--sp-neutral);
+}
+
+.submission-notice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.submission-notice p {
+  margin: 0;
+  color: var(--sp-ink-secondary);
+  font-size: 13px;
+}
+
+.run-main > .submission-notice {
+  margin: -12px 0 24px;
+}
+
+.evidence-lifecycle {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid var(--sp-ink);
+}
+
+.evidence-lifecycle-intro {
+  max-width: 840px;
+}
+
+.evidence-lifecycle-intro h2 {
+  margin-bottom: 16px;
+  font-size: 32px;
+}
+
+.evidence-lifecycle-intro > p:last-child {
+  max-width: 720px;
+  margin-bottom: 32px;
+  color: var(--sp-ink-secondary);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.evidence-stage-list {
+  max-width: 840px;
+  margin: 0;
+  border: 1px solid var(--sp-border);
+  padding: 0;
+  background: var(--sp-surface);
+  list-style: none;
+}
+
+.evidence-stage-list li {
+  display: grid;
+  min-height: 112px;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 24px;
+  border-bottom: 1px solid var(--sp-border);
+}
+
+.evidence-stage-list li:last-child {
+  border-bottom: 0;
+}
+
+.evidence-stage-list li > span {
+  padding-top: 3px;
+  color: var(--sp-cobalt);
+  font-family: var(--sp-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.evidence-stage-list h3 {
+  margin-bottom: 5px;
+}
+
+.evidence-stage-list p,
+.production-target p {
+  margin: 0;
+  color: var(--sp-ink-secondary);
+  font-size: 14px;
+}
+
+.production-target {
+  max-width: 840px;
+  margin-top: 32px;
+  border: 1px solid var(--sp-border);
+  padding: 24px;
+  background: var(--sp-surface-raised);
+}
+
+.production-target h3 {
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.production-target p + p {
+  margin-top: 12px;
+  border-top: 1px solid var(--sp-border);
+  padding-top: 12px;
+  font-weight: 650;
+}
+
 .dashboard-title-row {
   display: flex;
   align-items: end;
@@ -567,6 +696,10 @@ h3 {
 
 .run-header {
   padding: 0 24px;
+}
+
+.run-header .demo-workspace-label {
+  margin-left: 16px;
 }
 
 .run-basis {
@@ -2146,9 +2279,15 @@ pre {
 }
 
 @media (max-width: 1023px) {
+  :root {
+    --sp-topbar-height: 112px;
+  }
+
   .run-header {
-    height: 72px;
-    padding: 0 20px;
+    min-height: var(--sp-topbar-height);
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 20px 0;
   }
 
   .run-header > .wordmark,
@@ -2167,6 +2306,17 @@ pre {
   .run-actions {
     order: 2;
     margin-left: auto;
+  }
+
+  .run-header .demo-workspace-label {
+    width: calc(100% + 40px);
+    min-height: 32px;
+    justify-content: center;
+    order: 3;
+    margin: 0 -20px;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
   }
 
   .mobile-run-title span {
@@ -2237,11 +2387,25 @@ pre {
   }
 
   .global-header {
-    padding: 0 20px;
+    min-height: 104px;
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 20px 0;
   }
 
   .global-header > nav {
     margin-left: 28px;
+  }
+
+  .global-header .demo-workspace-label {
+    width: calc(100% + 40px);
+    min-height: 32px;
+    justify-content: center;
+    order: 3;
+    margin: 0 -20px;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
   }
 
   .first-use-main,
@@ -2261,8 +2425,17 @@ pre {
 
 @media (max-width: 767px) {
   .global-header {
-    height: 64px;
-    padding: 0 16px;
+    min-height: 104px;
+    height: auto;
+    padding: 8px 16px 0;
+  }
+
+  .global-header .demo-workspace-label,
+  .run-header .demo-workspace-label {
+    width: calc(100% + 32px);
+    margin-right: -16px;
+    margin-left: -16px;
+    white-space: normal;
   }
 
   .global-header > nav {
@@ -2306,6 +2479,22 @@ pre {
     border-bottom: 1px solid var(--sp-border);
   }
 
+  .evidence-lifecycle {
+    margin-top: 48px;
+    padding-top: 36px;
+  }
+
+  .evidence-lifecycle-intro h2 {
+    font-size: 28px;
+  }
+
+  .evidence-stage-list li {
+    min-height: auto;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 20px;
+  }
+
   .dashboard-title-row {
     align-items: flex-start;
     flex-direction: column;
@@ -2336,8 +2525,9 @@ pre {
   }
 
   .run-header {
-    height: 72px;
-    padding: 0 16px;
+    min-height: var(--sp-topbar-height);
+    height: auto;
+    padding: 8px 16px 0;
   }
 
   .save-exit {

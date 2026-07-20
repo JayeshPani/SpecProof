@@ -90,9 +90,7 @@ export const MultipartZipUploadInitiationSchema = z
       });
     }
   });
-export type MultipartZipUploadInitiation = z.infer<
-  typeof MultipartZipUploadInitiationSchema
->;
+export type MultipartZipUploadInitiation = z.infer<typeof MultipartZipUploadInitiationSchema>;
 
 export const CompletedMultipartUploadPartSchema = z
   .object({
@@ -100,9 +98,7 @@ export const CompletedMultipartUploadPartSchema = z
     etag: z.string().trim().min(1).max(1_024),
   })
   .strict();
-export type CompletedMultipartUploadPart = z.infer<
-  typeof CompletedMultipartUploadPartSchema
->;
+export type CompletedMultipartUploadPart = z.infer<typeof CompletedMultipartUploadPartSchema>;
 
 export const MultipartZipUploadCompletionSchema = z
   .object({
@@ -123,9 +119,7 @@ export const MultipartZipUploadCompletionSchema = z
       });
     }
   });
-export type MultipartZipUploadCompletion = z.infer<
-  typeof MultipartZipUploadCompletionSchema
->;
+export type MultipartZipUploadCompletion = z.infer<typeof MultipartZipUploadCompletionSchema>;
 
 export const SourceImportResultSchema = z
   .object({
@@ -162,9 +156,7 @@ export const DeterministicApplicationOutcomeSchema = z
     safeMessage: z.string().trim().min(1).max(2_000),
   })
   .strict();
-export type DeterministicApplicationOutcome = z.infer<
-  typeof DeterministicApplicationOutcomeSchema
->;
+export type DeterministicApplicationOutcome = z.infer<typeof DeterministicApplicationOutcomeSchema>;
 
 export const PhaseInputEnvelopeSchema = z
   .object({
@@ -224,11 +216,7 @@ export type PhaseOutputEnvelope = z.infer<typeof PhaseOutputEnvelopeSchema>;
 
 export const KmsReportSignatureMetadataSchema = z
   .object({
-    algorithm: z.enum([
-      'RSASSA_PKCS1_V1_5_SHA_256',
-      'RSASSA_PSS_SHA_256',
-      'ECDSA_SHA_256',
-    ]),
+    algorithm: z.enum(['RSASSA_PKCS1_V1_5_SHA_256', 'RSASSA_PSS_SHA_256', 'ECDSA_SHA_256']),
     keyId: z.string().trim().min(1).max(2_048),
     signature: z
       .string()
