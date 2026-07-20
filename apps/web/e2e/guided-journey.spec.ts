@@ -55,6 +55,9 @@ test('hands mobile patch approval to a desktop', async ({ page }) => {
   await page.goto('/demo/resolve-proposal');
 
   await expect(
+    page.getByText('Demo workspace — deterministic sample evidence', { exact: true }),
+  ).toBeVisible();
+  await expect(
     page.getByRole('status').filter({
       hasText: 'Continue on a desktop to review and approve this sandbox patch safely.',
     }),

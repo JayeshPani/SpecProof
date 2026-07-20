@@ -31,4 +31,28 @@ describe('root metadata', () => {
 
     expect(metadata.metadataBase).toBeUndefined();
   });
+
+  it.each([
+    ['a non-HTTP protocol', 'ftp://demo.specproof.dev'],
+    ['a username', 'https://operator@demo.specproof.dev'],
+    ['a username and password', 'https://operator:secret@demo.specproof.dev'],
+  ])('omits metadataBase for %s', async (_case, appUrl) => {
+    vi.stubEnv('APP_URL', appUrl);
+    vi.resetModules();
+
+    const { metadata } = await import('./layout');
+
+    expect(metadata.metadataBase).toBeUndefined();
+  });
+
+  it('validates the runtime configuration when the root server layout is evaluated', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('SPECPROOF_RUNTIME_MODE', '');
+    vi.stubEnv('SPECPROOF_ENVIRONMENT', '');
+    vi.resetModules();
+
+    await expect(import('./layout')).rejects.toThrow(
+      /SPECPROOF_RUNTIME_MODE.*SPECPROOF_ENVIRONMENT/,
+    );
+  });
 });

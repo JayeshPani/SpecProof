@@ -68,6 +68,16 @@ describe('web runtime configuration', () => {
     ).toThrow(secret);
   });
 
+  it('rejects a whitespace-only live secret in a Vercel fixture deployment', () => {
+    expect(() =>
+      resolveWebRuntimeConfig({
+        ...baseEnvironment,
+        VERCEL: '1',
+        DATABASE_URL: '   ',
+      }),
+    ).toThrow('DATABASE_URL');
+  });
+
   it('accepts a secret-free fixture staging deployment on Vercel', () => {
     expect(
       resolveWebRuntimeConfig({

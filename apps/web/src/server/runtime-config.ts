@@ -63,8 +63,8 @@ export function resolveWebRuntimeConfig(environment: RuntimeEnvironment): WebRun
   }
 
   if (environment.VERCEL === '1' && runtimeMode === 'fixture') {
-    const configuredLiveSecrets = LIVE_ONLY_SECRET_NAMES.filter(
-      (name) => environment[name]?.trim().length,
+    const configuredLiveSecrets = LIVE_ONLY_SECRET_NAMES.filter((name) =>
+      Boolean(environment[name]?.length),
     );
     if (configuredLiveSecrets.length > 0) {
       throw new Error(
@@ -75,5 +75,3 @@ export function resolveWebRuntimeConfig(environment: RuntimeEnvironment): WebRun
 
   return { runtimeMode, environment: deploymentEnvironment };
 }
-
-export const WEB_RUNTIME_CONFIG = resolveWebRuntimeConfig(process.env);

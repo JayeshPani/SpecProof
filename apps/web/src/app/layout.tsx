@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
+import { WEB_RUNTIME_CONFIG } from '@/server/runtime-config.server';
+
 import './globals.css';
+
+void WEB_RUNTIME_CONFIG;
 
 const prototypeTitle = 'SpecProof — interactive verification prototype';
 const prototypeDescription =
@@ -12,7 +16,9 @@ function metadataBaseFromAppUrl(value: string | undefined) {
 
   try {
     const url = new URL(value);
-    return url.origin === 'null' ? undefined : url;
+    const isHttp = url.protocol === 'http:' || url.protocol === 'https:';
+    const hasCredentials = url.username.length > 0 || url.password.length > 0;
+    return isHttp && !hasCredentials ? url : undefined;
   } catch {
     return undefined;
   }

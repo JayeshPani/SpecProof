@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { WEB_RUNTIME_CONFIG } from './runtime-config';
+import { WEB_RUNTIME_CONFIG } from './runtime-config.server';
 
 const NOT_FOUND_ENVELOPE = {
   error: {
