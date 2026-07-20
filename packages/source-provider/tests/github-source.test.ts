@@ -30,6 +30,7 @@ interface HarnessOptions {
   readonly maxArchiveBytes?: number;
   readonly api?: Partial<GitHubSourceApi>;
   readonly upload?: Partial<StagedSourceUpload>;
+  readonly objectStore?: Partial<SourceObjectStore>;
 }
 
 function createHarness(options: HarnessOptions = {}) {
@@ -93,6 +94,7 @@ function createHarness(options: HarnessOptions = {}) {
       uploadCalls.push({ method: 'begin', value: input });
       return upload;
     },
+    ...options.objectStore,
   };
   return {
     provider: createGitHubSourceProvider({
@@ -269,5 +271,176 @@ describe('live GitHub source provider', () => {
     expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
     expect(String(error)).not.toContain('raw-invalid-store-value');
     expect(harness.abortCount).toBe(1);
+  });
+
+  it('closes the archive iterator when staging cannot start', async () => {
+    let closed = 0;
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          return {
+            mediaType: 'application/zip',
+            body: {
+              [Symbol.asyncIterator]() {
+                return {
+                  async next() {
+                    return { done: false as const, value: new Uint8Array([1]) };
+                  },
+                  async return() {
+                    closed += 1;
+                    return { done: true as const, value: undefined };
+                  },
+                };
+              },
+            },
+          };
+        },
+      },
+      objectStore: {
+        async beginImmutableUpload() {
+          throw new Error('raw storage response');
+        },
+      },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).rejects.toEqual(new GitHubSourceProviderError('storage_unavailable'));
+    expect(closed).toBe(1);
+  });
+
+  it('closes the iterator and aborts staging on an early archive rejection', async () => {
+    let closed = 0;
+    const harness = createHarness({
+      maxArchiveBytes: 1,
+      api: {
+        async getArchive() {
+          return {
+            mediaType: 'application/zip',
+            body: {
+              [Symbol.asyncIterator]() {
+                return {
+                  async next() {
+                    return { done: false as const, value: new Uint8Array(2) };
+                  },
+                  async return() {
+                    closed += 1;
+                    return { done: true as const, value: undefined };
+                  },
+                };
+              },
+            },
+          };
+        },
+      },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).rejects.toMatchObject({ code: 'archive_too_large' });
+    expect(closed).toBe(1);
+    expect(harness.abortCount).toBe(1);
+  });
+
+  it.each([
+    ['null result', () => null],
+    [
+      'throwing done getter',
+      () =>
+        Object.defineProperty({}, 'done', {
+          get() {
+            throw new Error('raw iterator getter');
+          },
+        }),
+    ],
+  ])('redacts a malformed iterator %s and performs cleanup', async (_label, result) => {
+    let closed = 0;
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          return {
+            mediaType: 'application/zip',
+            body: {
+              [Symbol.asyncIterator]() {
+                return {
+                  async next() {
+                    return result() as IteratorResult<Uint8Array>;
+                  },
+                  async return() {
+                    closed += 1;
+                    return { done: true as const, value: undefined };
+                  },
+                };
+              },
+            },
+          };
+        },
+      },
+    });
+
+    const error = await harness.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(String(error)).not.toContain('raw iterator getter');
+    expect(closed).toBe(1);
+    expect(harness.abortCount).toBe(1);
+  });
+
+  it('redacts throwing getters in a successful store result and aborts', async () => {
+    const harness = createHarness({
+      upload: {
+        async commit() {
+          return Object.defineProperty({ artifactId: 'source-1' }, 'bucket', {
+            get() {
+              throw new Error('raw store getter');
+            },
+          }) as { bucket: string; artifactId: string };
+        },
+      },
+    });
+
+    const error = await harness.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(String(error)).not.toContain('raw store getter');
+    expect(harness.abortCount).toBe(1);
+  });
+
+  it('rejects nonprimitive repository and branch response fields', async () => {
+    const badRepository = createHarness({
+      api: {
+        async listRepositories() {
+          return [
+            {
+              id: { secret: 'raw' } as unknown as string,
+              fullName: repository,
+              defaultBranch: 'main',
+              private: true,
+            },
+          ];
+        },
+      },
+    });
+    await expect(badRepository.provider.listRepositories(installationId)).rejects.toMatchObject({
+      code: 'invalid_provider_response',
+    });
+
+    const badBranch = createHarness({
+      api: {
+        async listBranches() {
+          return [
+            {
+              name: { secret: 'raw' } as unknown as string,
+              headSha: new String(listedSha) as unknown as string,
+            },
+          ];
+        },
+      },
+    });
+    await expect(badBranch.provider.listBranches(installationId, repository)).rejects.toMatchObject(
+      { code: 'invalid_provider_response' },
+    );
   });
 });
