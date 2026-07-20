@@ -750,4 +750,45 @@ describe('live GitHub source provider', () => {
     ).resolves.toMatchObject({ artifact: { sizeBytes: 1 } });
     expect(nextReads).toBe(1);
   });
+
+  it('best-effort closes an iterator when acquiring its next method fails', async () => {
+    let closed = 0;
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          return {
+            mediaType: 'application/zip',
+            body: {
+              [Symbol.asyncIterator]() {
+                return Object.defineProperties(
+                  {},
+                  {
+                    return: {
+                      value: async () => {
+                        closed += 1;
+                        return { done: true as const, value: undefined };
+                      },
+                    },
+                    next: {
+                      get() {
+                        throw new Error('raw next getter secret');
+                      },
+                    },
+                  },
+                ) as AsyncIterator<Uint8Array>;
+              },
+            },
+          };
+        },
+      },
+    });
+
+    const error = await harness.provider
+      .importSource({ installationId, repository, branch })
+      .catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(String(error)).not.toContain('next getter');
+    expect(closed).toBe(1);
+    expect(harness.uploadCalls).toEqual([]);
+  });
 });

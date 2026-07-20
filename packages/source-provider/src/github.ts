@@ -385,21 +385,28 @@ export class LiveGitHubSourceProvider {
     }
 
     let iterator: AsyncIterator<Uint8Array>;
+    let partialIteratorClose: (() => Promise<IteratorResult<Uint8Array>>) | undefined;
     try {
       const receiver = iteratorFactory.call(iteratorReceiver);
       if (!receiver || (typeof receiver !== 'object' && typeof receiver !== 'function')) {
         throw new Error('invalid iterator');
       }
-      const next = receiver.next;
       const close = receiver.return;
+      if (typeof close === 'function') {
+        partialIteratorClose = () => Promise.resolve(close.call(receiver));
+      }
+      const next = receiver.next;
       if (typeof next !== 'function') throw new Error('invalid iterator next');
       iterator = {
         next: () => Promise.resolve(next.call(receiver)),
-        ...(typeof close === 'function'
-          ? { return: () => Promise.resolve(close.call(receiver)) }
-          : {}),
+        ...(partialIteratorClose ? { return: partialIteratorClose } : {}),
       };
     } catch {
+      try {
+        await partialIteratorClose?.();
+      } catch {
+        // Partial iterator cleanup is best-effort.
+      }
       throw new GitHubSourceProviderError('invalid_provider_response');
     }
 
