@@ -7,6 +7,10 @@ import {
 } from '@specproof/contracts';
 
 const FULL_COMMIT_SHA = /^[0-9a-f]{40}$/;
+const TYPED_ARRAY_BYTE_LENGTH_GETTER = Object.getOwnPropertyDescriptor(
+  Object.getPrototypeOf(Uint8Array.prototype) as object,
+  'byteLength',
+)?.get;
 
 export const DEFAULT_GITHUB_ARCHIVE_LIMIT_BYTES = 500 * 1024 * 1024;
 
@@ -143,6 +147,36 @@ function validateBranchName(value: string): void {
   if (typeof value !== 'string' || !value || value.length > 255 || value.includes('\0')) {
     throw new GitHubSourceProviderError('branch_not_available');
   }
+}
+
+function snapshotImportRequest(value: GitHubImportRequest): GitHubImportRequest {
+  let installationId: unknown;
+  let repository: unknown;
+  let branch: unknown;
+  try {
+    if (!value || typeof value !== 'object') throw new Error('invalid import request');
+    installationId = value.installationId;
+    repository = value.repository;
+    branch = value.branch;
+  } catch {
+    throw new GitHubSourceProviderError('invalid_provider_response');
+  }
+  if (
+    typeof installationId !== 'string' ||
+    typeof repository !== 'string' ||
+    typeof branch !== 'string'
+  ) {
+    throw new GitHubSourceProviderError('invalid_provider_response');
+  }
+  validateInstallationId(installationId);
+  validateRepositoryName(repository);
+  validateBranchName(branch);
+  return { installationId, repository, branch };
+}
+
+function intrinsicByteLength(value: Uint8Array): number {
+  if (!TYPED_ARRAY_BYTE_LENGTH_GETTER) throw new Error('typed array intrinsic unavailable');
+  return Reflect.apply(TYPED_ARRAY_BYTE_LENGTH_GETTER, value, []) as number;
 }
 
 function validateRepositories(value: readonly InstallationRepository[]): InstallationRepository[] {
@@ -309,20 +343,19 @@ export class LiveGitHubSourceProvider {
   }
 
   async importSource(request: GitHubImportRequest): Promise<GitHubImportResult> {
-    validateRepositoryName(request.repository);
-    validateBranchName(request.branch);
-    const token = await this.#token(request.installationId);
+    const selection = snapshotImportRequest(request);
+    const token = await this.#token(selection.installationId);
     const repositories = await this.#repositories(token);
-    if (!repositories.some((candidate) => candidate.fullName === request.repository)) {
+    if (!repositories.some((candidate) => candidate.fullName === selection.repository)) {
       throw new GitHubSourceProviderError('repository_not_available');
     }
-    const branches = await this.#branches(token, request.repository);
-    const resolved = branches.find((candidate) => candidate.name === request.branch);
+    const branches = await this.#branches(token, selection.repository);
+    const resolved = branches.find((candidate) => candidate.name === selection.branch);
     if (!resolved) throw new GitHubSourceProviderError('branch_not_available');
 
     let archiveResponse: unknown;
     try {
-      archiveResponse = await this.#api.getArchive(token, request.repository, resolved.headSha);
+      archiveResponse = await this.#api.getArchive(token, selection.repository, resolved.headSha);
     } catch {
       throw new GitHubSourceProviderError('provider_unavailable');
     }
@@ -353,10 +386,19 @@ export class LiveGitHubSourceProvider {
 
     let iterator: AsyncIterator<Uint8Array>;
     try {
-      iterator = iteratorFactory.call(iteratorReceiver);
-      if (!iterator || typeof iterator.next !== 'function') {
+      const receiver = iteratorFactory.call(iteratorReceiver);
+      if (!receiver || (typeof receiver !== 'object' && typeof receiver !== 'function')) {
         throw new Error('invalid iterator');
       }
+      const next = receiver.next;
+      const close = receiver.return;
+      if (typeof next !== 'function') throw new Error('invalid iterator next');
+      iterator = {
+        next: () => Promise.resolve(next.call(receiver)),
+        ...(typeof close === 'function'
+          ? { return: () => Promise.resolve(close.call(receiver)) }
+          : {}),
+      };
     } catch {
       throw new GitHubSourceProviderError('invalid_provider_response');
     }
@@ -423,7 +465,7 @@ export class LiveGitHubSourceProvider {
       try {
         if (!(chunkValue instanceof Uint8Array)) throw new Error('invalid chunk');
         chunk = chunkValue;
-        chunkSize = chunk.byteLength;
+        chunkSize = intrinsicByteLength(chunk);
         if (!Number.isSafeInteger(chunkSize) || chunkSize < 0) {
           throw new Error('invalid chunk size');
         }
@@ -460,8 +502,8 @@ export class LiveGitHubSourceProvider {
         sizeBytes,
         mediaType: 'application/zip',
         metadata: {
-          repository: request.repository,
-          branch: request.branch,
+          repository: selection.repository,
+          branch: selection.branch,
           commitSha: resolved.headSha,
         },
       });
@@ -476,7 +518,14 @@ export class LiveGitHubSourceProvider {
       if (!stored || typeof stored !== 'object') throw new Error('invalid store result');
       bucket = stored.bucket;
       artifactId = stored.artifactId;
-      if (typeof bucket !== 'string' || !bucket || typeof artifactId !== 'string' || !artifactId) {
+      if (
+        typeof bucket !== 'string' ||
+        !bucket ||
+        bucket !== bucket.trim() ||
+        typeof artifactId !== 'string' ||
+        !artifactId ||
+        artifactId !== artifactId.trim()
+      ) {
         throw new Error('invalid store result');
       }
     } catch {
@@ -494,8 +543,8 @@ export class LiveGitHubSourceProvider {
     };
     const parsed = SourceDescriptorSchema.safeParse({
       kind: 'github',
-      repository: request.repository,
-      branch: request.branch,
+      repository: selection.repository,
+      branch: selection.branch,
       commitSha: resolved.headSha,
       bundle: artifact,
     });
@@ -503,7 +552,7 @@ export class LiveGitHubSourceProvider {
       await safeAbort(upload);
       throw new GitHubSourceProviderError('invalid_provider_response');
     }
-    return { descriptor: parsed.data, artifact };
+    return { descriptor: parsed.data, artifact: parsed.data.bundle };
   }
 }
 

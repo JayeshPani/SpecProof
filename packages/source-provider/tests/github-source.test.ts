@@ -540,7 +540,7 @@ describe('live GitHub source provider', () => {
     expect(harness.abortCount).toBe(1);
   });
 
-  it('snapshots chunk size once before accounting and hashing', async () => {
+  it('ignores an overridable chunk-size property when accounting and hashing', async () => {
     let byteLengthReads = 0;
     const chunk = new Uint8Array([1]);
     Object.defineProperty(chunk, 'byteLength', {
@@ -573,7 +573,7 @@ describe('live GitHub source provider', () => {
     await expect(
       harness.provider.importSource({ installationId, repository, branch }),
     ).resolves.toMatchObject({ artifact: { sizeBytes: 1 } });
-    expect(byteLengthReads).toBe(1);
+    expect(byteLengthReads).toBe(0);
   });
 
   it('best-effort aborts a partial upload handle whose write method is missing', async () => {
@@ -621,5 +621,133 @@ describe('live GitHub source provider', () => {
       .catch((caught: unknown) => caught);
     expect(error).toEqual(new GitHubSourceProviderError('provider_unavailable'));
     expect(String(error)).not.toContain('prototype trap');
+  });
+
+  it('uses the intrinsic typed-array byte length instead of an overridable property', async () => {
+    const chunk = new Uint8Array([1, 2, 3]);
+    Object.defineProperty(chunk, 'byteLength', { get: () => 0 });
+    const harness = createHarness({
+      maxArchiveBytes: 2,
+      api: {
+        async getArchive() {
+          return {
+            body: {
+              async *[Symbol.asyncIterator]() {
+                yield chunk;
+              },
+            },
+            mediaType: 'application/zip',
+          };
+        },
+      },
+      upload: { async write() {} },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).rejects.toMatchObject({ code: 'archive_too_large' });
+    expect(harness.abortCount).toBe(1);
+  });
+
+  it('snapshots every import request field once and reuses only those validated values', async () => {
+    const reads = { installationId: 0, repository: 0, branch: 0 };
+    const request = Object.defineProperties(
+      {},
+      {
+        installationId: {
+          get() {
+            reads.installationId += 1;
+            return reads.installationId === 1 ? installationId : 'attacker-installation';
+          },
+        },
+        repository: {
+          get() {
+            reads.repository += 1;
+            return reads.repository === 1 ? repository : 'attacker/changed';
+          },
+        },
+        branch: {
+          get() {
+            reads.branch += 1;
+            return reads.branch === 1 ? branch : 'attacker-branch';
+          },
+        },
+      },
+    ) as { installationId: string; repository: string; branch: string };
+    const harness = createHarness();
+
+    await expect(harness.provider.importSource(request)).resolves.toMatchObject({
+      descriptor: { repository, branch, commitSha: listedSha },
+    });
+    expect(reads).toEqual({ installationId: 1, repository: 1, branch: 1 });
+  });
+
+  it('redacts a throwing import-request getter before any dependency call', async () => {
+    const harness = createHarness();
+    const request = Object.defineProperty({ installationId, branch }, 'repository', {
+      get() {
+        throw new Error('raw request getter secret');
+      },
+    }) as { installationId: string; repository: string; branch: string };
+
+    const error = await harness.provider.importSource(request).catch((caught: unknown) => caught);
+    expect(error).toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(String(error)).not.toContain('request getter');
+    expect(harness.apiCalls).toEqual([]);
+  });
+
+  it('rejects noncanonical store identifiers instead of returning mismatched artifacts', async () => {
+    const harness = createHarness({
+      upload: {
+        async commit() {
+          return { bucket: ' specproof-source ', artifactId: ' source-1 ' };
+        },
+      },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).rejects.toEqual(new GitHubSourceProviderError('invalid_provider_response'));
+    expect(harness.abortCount).toBe(1);
+  });
+
+  it('snapshots the iterator next method once before staged consumption', async () => {
+    let nextReads = 0;
+    let emitted = false;
+    const harness = createHarness({
+      api: {
+        async getArchive() {
+          return {
+            mediaType: 'application/zip',
+            body: {
+              [Symbol.asyncIterator]() {
+                return Object.defineProperties(
+                  {},
+                  {
+                    next: {
+                      get() {
+                        nextReads += 1;
+                        if (nextReads > 1) throw new Error('raw repeated next getter');
+                        return async () => {
+                          if (emitted) return { done: true as const, value: undefined };
+                          emitted = true;
+                          return { done: false as const, value: new Uint8Array([1]) };
+                        };
+                      },
+                    },
+                    return: { value: async () => ({ done: true as const, value: undefined }) },
+                  },
+                ) as AsyncIterator<Uint8Array>;
+              },
+            },
+          };
+        },
+      },
+    });
+
+    await expect(
+      harness.provider.importSource({ installationId, repository, branch }),
+    ).resolves.toMatchObject({ artifact: { sizeBytes: 1 } });
+    expect(nextReads).toBe(1);
   });
 });
