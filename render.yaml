@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: specproof-api
+    runtime: node
+    plan: free
+    region: singapore
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @specproof/database prisma:generate && pnpm --filter @specproof/contracts build && pnpm --filter @specproof/database build && pnpm --filter @specproof/api build
+    startCommand: pnpm --filter @specproof/database prisma:migrate:deploy && pnpm --filter @specproof/api start
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/contracts/**
+        - packages/database/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
+        - .node-version
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: NODE_ENV
+        value: production
+      - key: SPECPROOF_RUNTIME_MODE
+        value: live
+      - key: SPECPROOF_ENVIRONMENT
+        value: staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: specproof-postgres
+          property: connectionString
+      - key: SPECPROOF_BFF_SECRET
+        generateValue: true
+      - key: SPECPROOF_WEB_ORIGIN
+        sync: false
+
+databases:
+  - name: specproof-postgres
+    databaseName: specproof
+    user: specproof
+    plan: free
+    region: singapore
+    postgresMajorVersion: '17'
+    ipAllowList: []

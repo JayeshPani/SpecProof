@@ -25,6 +25,9 @@ const LIVE_ONLY_SECRET_NAMES = [
   'AWS_ACCESS_KEY_ID',
   'AWS_SECRET_ACCESS_KEY',
   'AWS_SESSION_TOKEN',
+  'SPECPROOF_BACKEND_URL',
+  'SPECPROOF_BFF_SECRET',
+  'SPECPROOF_WEB_ORIGIN',
 ] as const;
 
 function requiredValue(environment: RuntimeEnvironment, name: string, testDefault: string) {
