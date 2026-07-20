@@ -6,6 +6,8 @@ import {
   type SourceDescriptor,
 } from '@specproof/contracts';
 
+export * from './github.js';
+
 export const DEFAULT_ARCHIVE_LIMITS = Object.freeze({
   maxCompressedBytes: 500 * 1024 * 1024,
   maxExtractedBytes: 2 * 1024 * 1024 * 1024,
