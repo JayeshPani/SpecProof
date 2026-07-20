@@ -144,7 +144,13 @@ function validateRepositoryName(value: string): void {
 }
 
 function validateBranchName(value: string): void {
-  if (typeof value !== 'string' || !value || value.length > 255 || value.includes('\0')) {
+  if (
+    typeof value !== 'string' ||
+    !value ||
+    value !== value.trim() ||
+    value.length > 255 ||
+    value.includes('\0')
+  ) {
     throw new GitHubSourceProviderError('branch_not_available');
   }
 }
@@ -237,6 +243,7 @@ function validateBranches(value: readonly InstallationBranch[]): InstallationBra
     if (
       typeof name !== 'string' ||
       !name ||
+      name !== name.trim() ||
       name.length > 255 ||
       typeof headSha !== 'string' ||
       !FULL_COMMIT_SHA.test(headSha) ||

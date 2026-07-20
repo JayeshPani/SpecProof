@@ -791,4 +791,29 @@ describe('live GitHub source provider', () => {
     expect(closed).toBe(1);
     expect(harness.uploadCalls).toEqual([]);
   });
+
+  it('rejects noncanonical request and API branch names before storing metadata', async () => {
+    const requestBranch = createHarness();
+    await expect(
+      requestBranch.provider.importSource({
+        installationId,
+        repository,
+        branch: ` ${branch} `,
+      }),
+    ).rejects.toMatchObject({ code: 'branch_not_available' });
+    expect(requestBranch.apiCalls).toEqual([]);
+    expect(requestBranch.uploadCalls).toEqual([]);
+
+    const apiBranch = createHarness({
+      api: {
+        async listBranches() {
+          return [{ name: ` ${branch} `, headSha: listedSha }];
+        },
+      },
+    });
+    await expect(apiBranch.provider.listBranches(installationId, repository)).rejects.toMatchObject(
+      { code: 'invalid_provider_response' },
+    );
+    expect(apiBranch.uploadCalls).toEqual([]);
+  });
 });
